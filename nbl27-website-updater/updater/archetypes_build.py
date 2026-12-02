@@ -143,8 +143,8 @@ def season_rows(imp, season, C):
 
 
 NAMES = {   # name, kind, one line on how they play (from the group's profile)
-    "lead": ("Primary Ball Handler", "perimeter", "Runs the offence: the most assists and the most shots of his own, many off the dribble and from mid-range."),
-    "scorer": ("Scoring Guard", "perimeter", "A high-usage scorer who also creates for others: pull-ups, threes and drives, fewer assists than a primary handler."),
+    "lead": ("Primary Creator", "perimeter", "Runs the offence: the most assists and the most shots of his own, many off the dribble and from mid-range."),
+    "scorer": ("Scoring Guard", "perimeter", "A high-usage scorer who also creates for others: pull-ups, threes and drives, fewer assists than a primary creator."),
     "pass": ("Pass-First Playmaker", "perimeter", "Sets others up at a lower usage, guard or point-forward: lots of assists and steals, a balanced shot diet."),
     "shooter": ("Volume Shooter", "perimeter", "Lives behind the arc: the highest share of threes, mostly set up by others."),
     "midwing": ("Mid-Range Wing", "perimeter", "A wing who scores from the mid-range and in the paint as much as from three."),
