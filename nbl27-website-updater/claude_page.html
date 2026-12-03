@@ -51,8 +51,17 @@ button,select,input{font-family:inherit}
 h1{font:800 condensed clamp(25px,4.6vw,34px)/1 var(--display);letter-spacing:.005em;margin:0;text-wrap:balance}
 h1 .club{display:block;font:600 normal 13px/1.2 var(--body);letter-spacing:.01em;color:var(--muted);margin-bottom:5px}
 .mast-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.status{font-size:12.5px;color:var(--muted);display:flex;gap:4px 16px;flex-wrap:wrap}
-.status b{color:var(--ink);font-weight:600}
+/* the season at a glance (top right): label over value, and a live countdown to the last regular-season game */
+.status{font-size:12.5px;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(4,max-content);gap:10px 30px;margin:0;align-items:start}
+.facts dt{font:500 12px/1.2 var(--body);color:var(--faint);margin:0 0 4px}
+.facts dd{margin:0;font:700 16px/1.15 var(--body);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.facts dd small{font:500 13px/1 var(--body);color:var(--muted)}
+.facts .cd dd{font-size:17px}
+.facts .cd .u{font:500 12px/1 var(--body);color:var(--muted);margin:0 7px 0 1px}
+.facts .cd .u:last-of-type{margin-right:0}
+.facts .cdn{display:block;margin-top:4px;font:500 11.5px/1.25 var(--body);color:var(--faint);white-space:nowrap}
+@media (max-width:760px){.facts{grid-template-columns:repeat(2,max-content);gap:12px 28px}}
 @media (max-width:760px){.mast-r{align-items:flex-start}.brand img{height:42px}}
 
 /* Tabs: one row of text, the open one underlined in red; scrolls sideways on a phone */
@@ -148,7 +157,7 @@ td.tl,th.tl{text-align:left}
 .gfbar .gfd b{color:var(--ink)}
 /* on/off switch: label beside a small slide switch */
 .swl{display:flex;flex-direction:row;align-items:center;gap:8px}
-.swk{font:500 13px/1 var(--body);color:var(--muted)}
+.swk{font:500 12px/1 var(--body);color:var(--faint)}
 .sw{position:relative;width:34px;height:18px;border-radius:3px;border:1px solid var(--faint);background:transparent;cursor:pointer;padding:0;transition:background .15s,border-color .15s}
 .sw i{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:2px;background:var(--faint);transition:transform .15s,background .15s}
 .sw[aria-checked="true"]{background:var(--ink);border-color:var(--ink)}
@@ -1359,12 +1368,39 @@ function renderTeam(){
 
 function emptyMsg(){return `<div class="empty"><strong>No box scores loaded yet</strong>Games appear here as the daily update adds them.</div>`}
 
+// Countdown to the end of the regular season: the tip-off of the last game in the NBL's fixture (data/ladder.json, which
+// the daily update refreshes, so a moved game moves the target), ticking every second
+let CD_END=null,CD_TIMER=null;
+function seasonEndGame(){const G=(LADDER?.games||[]).filter(g=>g.start);return G.length?G.reduce((a,b)=>a.start>b.start?a:b):null}
+function countdownText(ms){
+  const t=Math.max(0,Math.floor(ms/1000)),w=Math.floor(t/604800),d=Math.floor(t%604800/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),sec=t%60;
+  const p=n=>String(n).padStart(2,"0"),u=x=>`<span class="u">${x}</span>`;
+  return `${w}${u("w")}${d}${u("d")}${p(h)}${u("h")}${p(m)}${u("m")}${p(sec)}${u("s")}`;
+}
+function countdownHTML(){
+  const g=seasonEndGame();CD_END=g?utc(g.start):null;
+  if(!CD_END)return "";
+  const when=CD_END.toLocaleDateString("en-AU",{weekday:"short"})+" "+CD_END.toLocaleDateString("en-AU",{day:"numeric",month:"short"})+", "+CD_END.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"});
+  const done=Date.now()>=CD_END;
+  return `<div class="cd" title="${arcEsc(`Last regular-season game: ${g.home} v ${g.away}, ${when} (your time)`)}"><dt>${done?"Regular season":"Regular season ends in"}</dt>`+
+    `<dd><span id="cd-t" role="timer" aria-live="off">${done?"Complete":countdownText(CD_END-Date.now())}</span><span class="cdn">${done?"last game":"last game tips off"} ${when}</span></dd></div>`;
+}
+function startCountdown(){
+  clearInterval(CD_TIMER);
+  if(!CD_END||Date.now()>=CD_END)return;
+  CD_TIMER=setInterval(()=>{const el=document.getElementById("cd-t");if(!el){clearInterval(CD_TIMER);return}
+    const ms=CD_END-Date.now();if(ms<=0){clearInterval(CD_TIMER);renderStatus();return}el.innerHTML=countdownText(ms)},1000);
+}
+
 function renderStatus(){
   const el=document.getElementById("status");
   if(!GAMES.length){el.innerHTML="<span>Waiting for games</span>";return}
   const last=GAMES.map(g=>g.date).sort().pop();
   const upd=META?.updatedAt?new Date(META.updatedAt).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"–";
-  el.innerHTML=`<span><b>${GAMES.length}</b> games</span><span>through <b>${new Date(last+"T00:00").toLocaleDateString("en-AU",{day:"numeric",month:"short"})}</b></span><span>updated <b>${upd}</b></span>`;
+  const tot=LADDER?.status?.totalGames,thru=new Date(last+"T00:00").toLocaleDateString("en-AU",{day:"numeric",month:"short"});
+  el.innerHTML=`<dl class="facts"><div><dt>Games played</dt><dd>${GAMES.length}${tot?`<small> of ${tot}</small>`:""}</dd></div>`+
+    `<div><dt>Stats through</dt><dd>${thru}</dd></div><div><dt>Updated</dt><dd>${upd.replace(" at ",", ")}</dd></div>${countdownHTML()}</dl>`;
+  startCountdown();
   const notes=[...new Set(GAMES.filter(g=>g.note).map(g=>g.note))];
   const O=META?.official,fx=(O?.applied||[]).length;
   const offTxt=O&&O.games!=null?` Checked against the NBL's official box scores: ${O.games} game${O.games===1?"":"s"}${O.pending?` (${O.pending} not published by the NBL yet)`:""}, ${fx?`${fx} figure${fx===1?"":"s"} corrected to the official value (assists, rebounds and similar; points, shooting and +/- already match, and minutes are the official box score's, to the second)`:"no differences"}.`:"";
