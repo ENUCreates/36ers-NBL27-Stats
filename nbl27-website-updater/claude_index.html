@@ -61,7 +61,6 @@ h1 .club{display:block;font:600 normal 13px/1.2 var(--body);letter-spacing:.01em
 .facts .cd dd{font-size:17px}
 .facts .cd .u{font:500 12px/1 var(--body);color:var(--muted);margin:0 7px 0 1px}
 .facts .cd .u:last-of-type{margin-right:0}
-.facts .cdn{display:block;margin-top:4px;font:500 11.5px/1.25 var(--body);color:var(--faint);white-space:nowrap}
 @media (max-width:760px){.facts{grid-template-columns:repeat(2,max-content);gap:12px 28px}}
 @media (max-width:760px){.mast-r{align-items:flex-start}.brand img{height:42px}}
 
@@ -1384,7 +1383,7 @@ function countdownHTML(){
   const when=CD_END.toLocaleDateString("en-AU",{weekday:"short"})+" "+CD_END.toLocaleDateString("en-AU",{day:"numeric",month:"short"})+", "+CD_END.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"});
   const done=Date.now()>=CD_END;
   return `<div class="cd" title="${arcEsc(`Last regular-season game: ${g.home} v ${g.away}, ${when} (your time)`)}"><dt>${done?"Regular season":"Regular season ends in"}</dt>`+
-    `<dd><span id="cd-t" role="timer" aria-live="off">${done?"Complete":countdownText(CD_END-Date.now())}</span><span class="cdn">${done?"last game":"last game tips off"} ${when}</span></dd></div>`;
+    `<dd><span id="cd-t" role="timer" aria-live="off">${done?"Complete":countdownText(CD_END-Date.now())}</span></dd></div>`;
 }
 function startCountdown(){
   clearInterval(CD_TIMER);
