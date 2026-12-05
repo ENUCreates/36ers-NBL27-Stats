@@ -87,12 +87,26 @@ def player_doc(eid, j, date, home, away):
         s = p["statistics"][0]
         k = s["keys"]
         L = []
+        G = []  # players ESPN shows with "-" minutes (a few seconds): left out of the lines, but their shooting
+        # still counts toward the team totals, so they are counted in the check below (the official box score
+        # step adds them with their official line)
         for a in s["athletes"]:
             if a.get("didNotPlay") or not a.get("stats"):
                 continue
             st = dict(zip(k, a["stats"]))
             mn = num(st.get("minutes", "0"))
             if not mn:
+                try:
+                    gf = {}
+                    for f, key, i in [("fgm", "fieldGoalsMade-fieldGoalsAttempted", 0), ("fga", "fieldGoalsMade-fieldGoalsAttempted", 1),
+                                      ("tpm", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", 0),
+                                      ("tpa", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", 1),
+                                      ("ftm", "freeThrowsMade-freeThrowsAttempted", 0), ("fta", "freeThrowsMade-freeThrowsAttempted", 1)]:
+                        gf[f] = pair(st[key])[i]
+                    gf["pts"] = int(num(st.get("points", "0")))
+                    G.append(gf)
+                except Exception:
+                    pass
                 continue
             fgm, fga = pair(st["fieldGoalsMade-fieldGoalsAttempted"])
             tpm, tpa = pair(st["threePointFieldGoalsMade-threePointFieldGoalsAttempted"])
@@ -111,11 +125,11 @@ def player_doc(eid, j, date, home, away):
                           ("tpm", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", 0),
                           ("tpa", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", 1),
                           ("ftm", "freeThrowsMade-freeThrowsAttempted", 0), ("fta", "freeThrowsMade-freeThrowsAttempted", 1)]:
-            tot = sum(x[f] for x in L)
+            tot = sum(x[f] for x in L) + sum(x[f] for x in G)
             if tot != pair(T[key])[i]:
                 probs.append(f"{tn} {f} {tot} vs {T[key]}")
-        if sum(x["pts"] for x in L) != score[tn]:
-            probs.append(f"{tn} pts {sum(x['pts'] for x in L)} vs {score[tn]}")
+        if sum(x["pts"] for x in L) + sum(x["pts"] for x in G) != score[tn]:
+            probs.append(f"{tn} pts {sum(x['pts'] for x in L) + sum(x['pts'] for x in G)} vs {score[tn]}")
     doc = {"espnId": eid, "date": date, "home": home, "away": away, "teams": teams,
            "source": f"https://www.espn.com/nbl/game/_/gameId/{eid}"}
     if probs:
