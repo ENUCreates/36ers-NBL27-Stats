@@ -374,6 +374,36 @@ def _team_rows(off):
     return by
 
 
+def team_line(tr, rows):
+    """Made baskets an official team row credits to the team rather than to a player (e.g. the ball tipped into a team's
+    basket by an opponent): the team row's scoring minus its player lines, when that is made baskets only (no misses)
+    and adds up (points = 2 x FGM + 3PM + FTM, and the team row's own points = 2 x FGM + 3PM + FTM) -> {field: value}.
+    {} when there are none, or when the difference is anything else (then nothing is explained by it)."""
+    tot = {f: iv(tr["score"] if f == "pts" else tr[c]) for f, c in STAT if f in SCORING}
+    d = {f: tot[f] - sum(iv(r[c]) for r in rows) for f, c in STAT if f in SCORING}
+    if not any(d.values()):
+        return {}
+    if (min(d.values()) >= 0 and d["fga"] == d["fgm"] and d["tpa"] == d["tpm"] and d["fta"] == d["ftm"] and d["tpm"] <= d["fgm"]
+            and d["pts"] == 2 * d["fgm"] + d["tpm"] + d["ftm"] and tot["pts"] == 2 * tot["fgm"] + tot["tpm"] + tot["ftm"]):
+        return d
+    return {}
+
+
+def team_lines(off):
+    """(sydney date, frozenset(teams)) -> {team: team_line} for the NBL27 games whose official box score credits made
+    baskets to a team rather than a player."""
+    idx, lines, trows = nbl27_index(off), _lines(off), _team_rows(off)
+    out = {}
+    for k, mid in idx.items():
+        for team in k[1]:
+            tr, rows = trows.get((mid, team)), lines.get(mid, {}).get(team, [])
+            if tr is not None and rows:
+                d = team_line(tr, rows)
+                if d:
+                    out.setdefault(k, {})[team] = d
+    return out
+
+
 def _match_team(L, rows):
     """Pair our player lines (L) with official rows of the same team-game. Returns [(ours, official, how)], unpaired."""
     left = list(L)
@@ -454,7 +484,8 @@ def compare(games, players, off):
                 continue
             opts = {f: sum(iv(r[c]) for r in rows) for f, c in STAT}
             tcol = lambda f, c: "score" if f == "pts" else c       # the team row's points field is empty; its score is the total
-            ok = iv(tr["score"]) == T["pts"] and all(iv(tr[tcol(f, c)]) == opts[f] for f, c in STAT if f in SCORING)
+            tl = team_line(tr, rows)       # made baskets the row credits to the team, not a player (counted in ours too)
+            ok = iv(tr["score"]) == T["pts"] and all(iv(tr[tcol(f, c)]) == opts[f] + tl.get(f, 0) for f, c in STAT if f in SCORING)
             if not ok:
                 res["notes"].append(f"{g['date']} {team}: official team row inconsistent or different score (team totals not changed)")
                 res["no_team_totals"].append([eid, team])

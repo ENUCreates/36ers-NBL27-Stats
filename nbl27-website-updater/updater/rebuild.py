@@ -13,6 +13,11 @@ however old, is picked up. Steps:
   5. Verify each game before publishing: ESPN status final; points = 2*FGM + 3PM + FTM for both teams;
      player lines add up to the team box (FGM/FGA/3PM/3PA/FTM/FTA/PTS). A game that fails is HELD: its
      previously published (already verified) documents are kept and a warning is recorded.
+     One exception, from the official box score only: when ESPN's score counts a basket that its team shooting totals
+     leave out, and the official team row is exactly the team's player lines plus made baskets credited to the team
+     rather than a player (official.team_line: e.g. the ball tipped into a team's basket by an opponent), those baskets
+     are added to that team's totals and the game is checked again; it is published only if it then passes every check
+     (meta status "teamBaskets" lists them).
   6. Safety: a previously published game that ESPN no longer lists is kept, with a warning. If fewer than
      90% of the previously published games come back, nothing is written at all.
   7. Write data/*.json + data/meta.json and print a change report (also stored in meta.status.changes).
@@ -47,6 +52,17 @@ def apply_overrides(g, eid, ov):
             for k, v in o.items():
                 if k in g[side]:
                     g[side][k] = v
+
+
+def team_lines(tmp):
+    """official.team_lines from this run's official data (cached in tmp/official, which the official step below reads
+    again); {} if it can't be read - then a game that needs it is held, as before."""
+    try:
+        import official as O
+        return O.team_lines(O.load(os.path.join(tmp, "official")))
+    except Exception as ex:
+        print(f"official team lines unavailable: {ex}")
+        return {}
 
 
 def verify(g, p, j):
@@ -103,18 +119,33 @@ def main():
     prev_by = {c: {d.get("espnId"): d for d in prev[c]} for c in COLS[1:]}
 
     ok_ids = []
+    tlines, tl_notes = None, []          # official team-credited baskets, read only if a game needs them (step 5)
     for eid, e, date, home, away in todo:
         try:
             j = U.summary(eid, espn)
             g, err = U.game_doc(eid, j, date)
+            ex = None
+            if err:
+                if tlines is None:
+                    tlines = team_lines(tmp)
+                ex = tlines.get((date, frozenset((home, away))))
+                if ex:
+                    g2, err2 = U.game_doc(eid, j, date, ex)
+                    if err2:
+                        ex = None
+                    else:
+                        g, err = g2, None
             if err:
                 raise ValueError(err)
             apply_overrides(g, eid, ov)
-            p = U.player_doc(eid, j, date, home, away)
+            p = U.player_doc(eid, j, date, home, away, ex)
             probs = verify(g, p, j)
             if probs:
                 raise ValueError("; ".join(probs))
             sd = S.game(eid, e)
+            for tm, x in sorted((ex or {}).items()):
+                tl_notes.append(f"{date} {away} at {home}: {tm} {x['pts']} pts ({x['fgm']} FG, {x['tpm']} 3P, {x['ftm']} FT) "
+                                f"credited to the team, not a player, in the official box score - counted in its team totals")
         except Exception as ex:
             held.append(f"{date} {away} at {home}: {ex}")
             k = (date, frozenset((home, away)))
@@ -305,6 +336,10 @@ def main():
               source="ESPN box scores, checked against the NBL's official box scores; lineups, shots, rotations, clutch "
                      "and assists from the NBL's own play-by-play (ESPN's where it doesn't add up); full rebuild once a day",
               games=len(data["games"]), changes=changes[:60])
+    if tl_notes:
+        st["teamBaskets"] = tl_notes
+    else:
+        st.pop("teamBaskets", None)
     if off_status:
         st["official"] = {**{k: v for k, v in off_status.items() if v is not None}, "checkedAt": nowiso}
     else:

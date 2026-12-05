@@ -50,8 +50,10 @@ def summary(eid, espn_dir):
     return json.load(open(fp))
 
 
-def game_doc(eid, j, date):
-    """Team totals from the ESPN box score (same fields as the RealGM 'games' docs)."""
+def game_doc(eid, j, date, extra=None):
+    """Team totals from the ESPN box score (same fields as the RealGM 'games' docs).
+    extra: {team: made baskets the official box score credits to the team rather than a player} (official.team_lines),
+    which ESPN's score counts but its team shooting totals leave out; added to that team's totals."""
     comp = j["header"]["competitions"][0]
     side = {c["homeAway"]: c for c in comp["competitors"]}
     periods = max(len(c.get("linescores", [])) for c in comp["competitors"])
@@ -66,6 +68,10 @@ def game_doc(eid, j, date):
         fgm, fga = pair(T["fieldGoalsMade-fieldGoalsAttempted"])
         tpm, tpa = pair(T["threePointFieldGoalsMade-threePointFieldGoalsAttempted"])
         ftm, fta = pair(T["freeThrowsMade-freeThrowsAttempted"])
+        x = (extra or {}).get(name)
+        if x:
+            fgm, fga, tpm, tpa, ftm, fta = (fgm + x["fgm"], fga + x["fga"], tpm + x["tpm"], tpa + x["tpa"],
+                                            ftm + x["ftm"], fta + x["fta"])
         pts = int(side[ha]["score"])
         if 2 * fgm + tpm + ftm != pts:
             return None, f"{name} points don't reconcile ({2 * fgm + tpm + ftm} vs {pts})"
@@ -76,7 +82,8 @@ def game_doc(eid, j, date):
     return out, None
 
 
-def player_doc(eid, j, date, home, away):
+def player_doc(eid, j, date, home, away, extra=None):
+    """extra: as in game_doc - points credited to a team rather than a player count toward its score in the check."""
     comp = j["header"]["competitions"][0]
     score = {c["team"]["displayName"]: int(c["score"]) for c in comp["competitors"]}
     tt = {t["team"]["displayName"]: {s["name"]: s["displayValue"] for s in t["statistics"]}
@@ -128,8 +135,9 @@ def player_doc(eid, j, date, home, away):
             tot = sum(x[f] for x in L) + sum(x[f] for x in G)
             if tot != pair(T[key])[i]:
                 probs.append(f"{tn} {f} {tot} vs {T[key]}")
-        if sum(x["pts"] for x in L) + sum(x["pts"] for x in G) != score[tn]:
-            probs.append(f"{tn} pts {sum(x['pts'] for x in L) + sum(x['pts'] for x in G)} vs {score[tn]}")
+        tp = sum(x["pts"] for x in L) + sum(x["pts"] for x in G) + (extra or {}).get(tn, {}).get("pts", 0)
+        if tp != score[tn]:
+            probs.append(f"{tn} pts {tp} vs {score[tn]}")
     doc = {"espnId": eid, "date": date, "home": home, "away": away, "teams": teams,
            "source": f"https://www.espn.com/nbl/game/_/gameId/{eid}"}
     if probs:
