@@ -241,6 +241,8 @@ svg .mk{fill:var(--made);stroke:var(--made-edge);stroke-width:.8}
 table.st td.tm{font-weight:500}
 table.st tr.sg td{font:700 12.5px/1.2 var(--body);color:var(--ink);border-bottom:1px solid var(--line);padding-top:14px;text-align:left}
 table.st tr.sg:hover td{background:none}
+/* situational scoring: a long label (Opp pts per OREB possession) wraps rather than pushing Rank off a phone */
+.sitcard table.st td.tm{white-space:normal}
 
 /* Players */
 .team-head.ph{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 8px}
@@ -1368,6 +1370,7 @@ function renderTeam(){
       <td>${f1(g.poss)}</td><td>${f1(g.ortg)}</td><td>${f1(g.drtg)}</td><td>${sgn(g.ortg-g.drtg)}</td><td>${pct(g.efg)}</td><td>${pct(g.oefg)}</td>
       <td><a href="${g.src}" target="_blank" rel="noopener">box</a></td></tr>`}).join("")}</tbody></table></div>`;
   el.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{shotMode=b.dataset.sm;renderTeam()});
+  el.querySelectorAll("[data-sit]").forEach(b=>b.onclick=()=>{sitMode=b.dataset.sit;renderTeam();el.querySelector(`[data-sit="${sitMode}"]`)?.focus({preventScroll:true})});
   el.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{if(b.dataset.goto==="injuries"){isel=current;try{localStorage.setItem("nbl27-inj",isel)}catch(e){}}show(b.dataset.goto)});
 }
 
@@ -1947,7 +1950,7 @@ function renderShotChart(keep){
 document.getElementById("pv-shot").onclick=()=>{pview="shot";try{localStorage.setItem("nbl27-pview",pview)}catch(e){}renderPlayers()};
 // ===== Extras: shot quality, situational scoring, clutch, on/off, assists, rotations =====
 // Built from the NBL's own play-by-play by the daily update (ESPN's where the NBL's doesn't add up); a team's game counts only when it reconciles with the box score.
-let EVENTS=[],ESTATUS=null,lview="main",shotMode="own",rsort={k:"mpg",d:-1};
+let EVENTS=[],ESTATUS=null,lview="main",shotMode="own",sitMode="own",rsort={k:"mpg",d:-1};
 try{const v=localStorage.getItem("nbl27-lview");if(v)lview=v}catch(e){}
 const gtag=d=>d.date.slice(8)+"/"+d.date.slice(5,7)+" "+Object.keys(d.teams).map(n=>TEAMS[n]?.c||n).join("–");
 const seasonEv=()=>EVENTS.filter(d=>d.date&&d.date>=SEASON_START&&d.teams&&Object.keys(d.teams).length===2);
@@ -1986,15 +1989,15 @@ function computeExtras(keep){
           for(const side of["f","a"])for(const[k,v]of Object.entries(T.clutch[side]||{}))c[side][k]=(c[side][k]||0)+v;
           const g=GAMES.find(x=>x.date===d.date&&[x.home.team,x.away.team].includes(n)&&[x.home.team,x.away.team].includes(o));
           if(g){const me=g.home.team===n?g.home:g.away,op=g.home.team===n?g.away:g.home;me.pts>op.pts?c.w++:c.l++}}}
-      if(O&&O.ok){s.og++;s.oposs+=Object.values(O.poss||{}).reduce((t,v)=>t+v[0],0);s.otr[0]+=O.trans[0];s.otr[1]+=O.trans[1];s.osc[1]+=O.sc[1];
+      if(O&&O.ok){s.og++;s.oposs+=Object.values(O.poss||{}).reduce((t,v)=>t+v[0],0);s.otr[0]+=O.trans[0];s.otr[1]+=O.trans[1];s.osc[0]+=O.sc[0];s.osc[1]+=O.sc[1];
         s.opot+=(O.poss?.steal?.[1]||0)+(O.poss?.dto?.[1]||0)}})});
   const fill=(r,sq,s)=>{
     const p=sq&&prof(sq.own),q=sq&&prof(sq.opp);
     Object.assign(r,{xefg:p?.x??null,sefg:p?.e??null,smk:p?.s??null,rim:p?.rim??null,pmid:p?.mid??null,c3r:p?.c3??null,ab3r:p?.ab3??null,
       oxefg:q?.x??null,osefg:q?.e??null,osmk:q?.s??null,orim:q?.rim??null,opmid:q?.mid??null,oc3r:q?.c3??null,oab3r:q?.ab3??null});
-    if(!s){Object.assign(r,{trpg:null,trfreq:null,trppp:null,otrpg:null,scpg:null,oscpg:null,potpg:null,opotpg:null,cwp:null,cnet:null});return}
-    Object.assign(r,{trpg:dv(s.tr[1],s.g),trfreq:dv(s.tr[0],s.poss),trppp:dv(s.tr[1],s.tr[0]),otrpg:dv(s.otr[1],s.og),otrfreq:dv(s.otr[0],s.oposs),
-      scpg:dv(s.sc[1],s.g),scppp:dv(s.sc[1],s.sc[0]),oscpg:dv(s.osc[1],s.og),potpg:dv(s.pot,s.g),opotpg:dv(s.opot,s.og),evg:s.g});
+    if(!s){Object.assign(r,{trpg:null,trfreq:null,trppp:null,otrpg:null,otrfreq:null,otrppp:null,scpg:null,scppp:null,oscpg:null,oscppp:null,potpg:null,opotpg:null,cwp:null,cnet:null});return}
+    Object.assign(r,{trpg:dv(s.tr[1],s.g),trfreq:dv(s.tr[0],s.poss),trppp:dv(s.tr[1],s.tr[0]),otrpg:dv(s.otr[1],s.og),otrfreq:dv(s.otr[0],s.oposs),otrppp:dv(s.otr[1],s.otr[0]),
+      scpg:dv(s.sc[1],s.g),scppp:dv(s.sc[1],s.sc[0]),oscpg:dv(s.osc[1],s.og),oscppp:dv(s.osc[1],s.osc[0]),potpg:dv(s.pot,s.g),opotpg:dv(s.opot,s.og),evg:s.g});
     const c=s.c,cp=(possF(c.f)+possF(c.a))/2;
     Object.assign(r,{cg:c.g,cw:c.w,cl:c.l,cwp:c.g?c.w/c.g:null,cmin:c.sec/60,cpm:c.g?(c.f.pts||0)-(c.a.pts||0):null,
       cortg:dv(100*(c.f.pts||0),cp),cdrtg:dv(100*(c.a.pts||0),cp),cnet:dv(100*((c.f.pts||0)-(c.a.pts||0)),cp),
@@ -2050,7 +2053,9 @@ const LVIEWS={
     {g:"Clutch offence",k:"ctov",l:"TOV%",fmt:pct,better:-1},
     {g:"Clutch offence",k:"cftr",l:"FT rate",fmt:pct,better:1}]}
 };
-const ALLCOLS=Object.values(LVIEWS).flatMap(v=>v.cols);
+// plus rank directions for team-sheet-only keys (the situational card's Opposition view): fewer points allowed ranks
+// 1st; the share of opponent possessions in transition is style, unranked by colour like the team's own share
+const ALLCOLS=[...Object.values(LVIEWS).flatMap(v=>v.cols),{k:"otrfreq",better:0},{k:"otrppp",better:-1},{k:"oscppp",better:-1}];
 if(!LVIEWS[lview])lview="main";
 const LNOTES={sq:["xeFG% = the eFG% a team would shoot taking its shots at League Ave accuracy from each zone (shot quality)","Shot-making = eFG% − xeFG%, in percentage points","Zones: restricted area, paint, mid-range, both corner 3s, both wings and the top"],
   sit:["Transition = possession after a steal or defensive rebound with the first shot, free throw or turnover inside 7 seconds","Second chance = points after an offensive rebound in the same possession","Points off turnovers = points on possessions that start with an opponent turnover"],
@@ -2084,17 +2089,23 @@ function extrasCards(name){
   const sq=r.xefg==null?`<p class="note">Shot locations are loading.</p>`:statTable(r,[
     ["Offence",[["sefg","eFG%",pct],["xefg","xeFG% (shot quality)",pct],["smk","Shot-making",ppt],["rim","Rim share of FGA",pct],["pmid","Mid-range share",pct],["c3r","Corner 3 share",pct],["ab3r","Above-break 3 share",pct]]],
     ["Defence",[["osefg","Opp eFG%",pct],["oxefg","Opp xeFG%",pct],["osmk","Opp shot-making",ppt],["orim","Opp rim share",pct],["opmid","Opp mid-range share",pct],["oc3r","Opp corner 3 share",pct],["oab3r","Opp above-break 3 share",pct]]]]);
-  const sit=r.trpg==null?`<p class="note">Play-by-play data is loading.</p>`:statTable(r,[
-    ["Transition",[["trpg","Pts/g",f1],["trfreq","% of possessions",pct],["trppp","Pts per possession",f2],["otrpg","Opp pts/g",f1]]],
-    ["Second chance",[["scpg","Pts/g",f1],["scppp","Pts per OREB possession",f2],["oscpg","Opp pts/g",f1]]],
-    ["Points off turnovers",[["potpg","Pts/g",f1],["opotpg","Opp pts/g",f1]]]]);
+  // Team: their own scoring in each situation; Opposition: what opponents score against them, from the opponents'
+  // side of the same games
+  const so=sitMode==="opp";
+  const sit=r.trpg==null?`<p class="note">Play-by-play data is loading.</p>`:so?`<p class="note" style="text-transform:uppercase;letter-spacing:.03em">What opponents score against them. Points ranks: 1st = fewest allowed</p>`+statTable(r,[
+    ["Transition",[["otrpg","Opp pts/g",f1],["otrfreq","% of opp possessions",pct],["otrppp","Opp pts per possession",f2]]],
+    ["Second chance",[["oscpg","Opp pts/g",f1],["oscppp","Opp pts per OREB possession",f2]]],
+    ["Points off turnovers",[["opotpg","Opp pts/g",f1]]]]):statTable(r,[
+    ["Transition",[["trpg","Pts/g",f1],["trfreq","% of possessions",pct],["trppp","Pts per possession",f2]]],
+    ["Second chance",[["scpg","Pts/g",f1],["scppp","Pts per OREB possession",f2]]],
+    ["Points off turnovers",[["potpg","Pts/g",f1]]]]);
   const ct=(k,l,fmt)=>`<div class="tile"><span class="k">${l}</span><span class="v">${fmt(r[k],r)}</span><span class="r">${rkBadge(k,r.name)}${LG[k]!=null?` <span style="white-space:nowrap">· League Ave ${fmt(LG[k],LG)}</span>`:""}</span></div>`;
   const clutch=!r.cg?`<p class="note">${r.trpg==null?"Play-by-play data is loading.":"No clutch minutes yet."}</p>`:
     `<div class="tiles" style="border:1px solid var(--line);border-radius:6px">${ct("cwp","Clutch record",(v,x)=>x&&x.cg?`${x.cw}–${x.cl}`:"–")}${ct("cnet","Clutch net rtg",sgn)}${ct("cpm","Clutch +/-",v=>v==null?"–":(v>0?"+":"")+v)}${ct("cmin","Clutch minutes",f1)}</div>
     ${statTable(r,[["Clutch",[["cortg","ORtg",f1],["cdrtg","DRtg",f1],["cefg","eFG%",pct],["ctov","TOV%",pct],["cftr","FT rate",pct]]]])}`;
   return `<div class="grid2" style="margin-top:18px">
     <div class="panel card"><h3>Shot quality</h3>${sq}${badNote(sqBad,"shot log")}</div>
-    <div class="panel card"><h3>Situational scoring</h3>${sit}${badNote(evBad,"play-by-play")}</div>
+    <div class="panel card sitcard"><div class="card-head"><h3>Situational scoring</h3><div class="seg" role="group" aria-label="Whose scoring"><button class="chip" data-sit="own" aria-pressed="${!so}">Team</button><button class="chip" data-sit="opp" aria-pressed="${so}">Opposition</button></div></div>${sit}${badNote(evBad,"play-by-play")}</div>
   </div>
   <div class="panel card" style="margin-top:18px"><h3>Clutch</h3><p class="note" style="text-transform:uppercase;letter-spacing:.03em">Last 5:00 of the 4th quarter or OT, margin 5 or fewer</p>${clutch}</div>`;
 }
