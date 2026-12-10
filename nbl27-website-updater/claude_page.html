@@ -2086,7 +2086,7 @@ function extrasCards(name){
   // Team: their own scoring in each situation; Opposition: what opponents score against them, from the opponents'
   // side of the same games
   const so=sitMode==="opp";
-  const sit=r.trpg==null?`<p class="note">Play-by-play data is loading.</p>`:so?`<p class="note" style="text-transform:uppercase;letter-spacing:.03em">What opponents score against them. Points ranks: 1st = fewest allowed</p>`+statTable(r,[
+  const sit=r.trpg==null?`<p class="note">Play-by-play data is loading.</p>`:so?statTable(r,[
     ["Transition",[["otrpg","Opp pts/g",f1],["otrfreq","% of opp possessions",pct],["otrppp","Opp pts per possession",f2]]],
     ["Second chance",[["oscpg","Opp pts/g",f1],["oscppp","Opp pts per OREB possession",f2]]],
     ["Points off turnovers",[["opotpg","Opp pts/g",f1]]]]):statTable(r,[
