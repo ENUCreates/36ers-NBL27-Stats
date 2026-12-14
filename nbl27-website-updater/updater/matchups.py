@@ -71,8 +71,11 @@ def load(root, name, default=None):
 
 
 # ---------------------------------------------------------------- season numbers
-def season(games, events, shots, players, TEAMS):
-    """Each team's season-to-date numbers from these games, the same formulas as the League table, with league ranks."""
+def season(games, events, shots, players, TEAMS, results=()):
+    """Each team's season-to-date numbers from these games, the same formulas as the League table, with league ranks.
+    results: finished games whose box score isn't in this site's data yet, with the NBL's own final score (ladder.json
+    "scoreFrom": "nbl"): they count in the records (ladder, home / away, last five, streak, close games) but not in the
+    box-score numbers, which take the game in when its box score arrives."""
     lo = ld = 0
     for g in games:
         lo += g["home"]["oreb"] + g["away"]["oreb"]; ld += g["home"]["dreb"] + g["away"]["dreb"]
@@ -91,6 +94,12 @@ def season(games, events, shots, players, TEAMS):
             for k in K:
                 t["own"][k] += s.get(k) or 0; t["opp"][k] += o.get(k) or 0
             t["log"].append({"date": g["date"], "opp": o["team"], "home": home, "pts": s["pts"], "opts": o["pts"]})
+    for x in results:
+        for tm, op, home, pts, opts in ((x["home"], x["away"], True, x["hs"], x["as"]), (x["away"], x["home"], False, x["as"], x["hs"])):
+            if tm in T:
+                T[tm]["log"].append({"date": x["date"], "opp": op, "home": home, "pts": pts, "opts": opts})
+    for t in T.values():
+        t["log"].sort(key=lambda r: r["date"])
     ev = {t: collections.Counter() for t in TEAMS}
     for d in events:
         for t, X in d["teams"].items():
@@ -141,7 +150,7 @@ def season(games, events, shots, players, TEAMS):
                 "trans": div(e["tr"], e["g"]), "otrans": div(e["otr"], e["g"]), "sc": div(e["sc"], e["g"]), "osc": div(e["osc"], e["g"])}
     # ladder position now: win %, then points difference
     have = [t for t in TEAMS if S[t]["gp"]]
-    lad = sorted(have, key=lambda t: (-S[t]["wl"][0] / S[t]["gp"], -S[t]["margin"]))
+    lad = sorted(have, key=lambda t: (-S[t]["wl"][0] / sum(S[t]["wl"]), -S[t]["margin"]))
     for i, t in enumerate(lad):
         S[t]["ladder"] = i + 1
     for k, good in DIRS.items():
@@ -409,7 +418,8 @@ def build(root):
         if c:
             gid[x["id"]] = min(c, key=lambda g: abs((datetime.date.fromisoformat(g["date"]) - datetime.date.fromisoformat(x["date"])).days))
     now = datetime.datetime.now(L.SYD).isoformat(timespec="seconds")
-    S_now = season(games, events, shots, players, TEAMS)
+    res = [x for x in fx if x.get("scoreFrom") == "nbl" and x.get("hs") is not None]   # the NBL's score, no box score yet
+    S_now = season(games, events, shots, players, TEAMS, res)
     P_now = player_lines(players, TEAMS)
     R_now, hca_now, gsd_now = ratings_now(lad)
     inj_now = inj if injd else None
@@ -442,7 +452,8 @@ def build(root):
                 pb = [y for y in players if y["date"] < d]
                 M = L.rate(gb, pb, bios, TEAMS)
                 Rd, hd, sd = ratings_then(M, TEAMS)
-                cache[d] = (gb, season(gb, [y for y in events if y["date"] < d], [y for y in shots if y["date"] < d], pb, TEAMS),
+                cache[d] = (gb, season(gb, [y for y in events if y["date"] < d], [y for y in shots if y["date"] < d], pb, TEAMS,
+                                       [y for y in res if y["date"] < d]),
                             Rd, hd, sd, player_lines(pb, TEAMS))
             gb, Sd, Rd, hd, sd, Pd = cache[d]
             tip = x.get("tip") or {}

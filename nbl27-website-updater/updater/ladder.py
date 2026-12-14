@@ -22,6 +22,10 @@ the same API official.py reads). Deterministic: a fixed random seed, so the same
      predicted better with none (margin error 5% lower; the listed home team did 1.9 points worse than with one).
   4. The rest of the season (every regular-season game in the NBL's fixture that is not yet in data/games.json) is
      played out SIMS times, each with team strengths drawn from their uncertainty and game margins ~ N(expected, sd).
+     One exception: a game the NBL's fixture has as complete, with its final score, before its box score reaches
+     data/games.json (ESPN hasn't published the box score, or a check held it) is not simulated: its result counts with
+     the NBL's own score (status "nblResults"; the game's "scoreFrom": "nbl"). The team strengths use box scores only,
+     so they take the game in when its box score arrives.
      Ladder order in each run: wins, then wins between the tied teams, then points difference in those games, then
      overall points difference.
   5. Projected record = the average wins, rounded so the ladder still adds up (largest remainder).
@@ -67,10 +71,14 @@ def fixture():
         start = O.sv(m.get("start_time"))
         d = datetime.datetime.fromisoformat(start[:19]).replace(tzinfo=datetime.timezone.utc).astimezone(SYD)
         rnd = O.sv(m.get("round"))
-        out.append({"id": str(m.get("id")), "home": O.TEAMNAME.get(m["home_team"]["name"], m["home_team"]["name"]),
-                    "away": O.TEAMNAME.get(m["away_team"]["name"], m["away_team"]["name"]),
-                    "date": d.strftime("%Y-%m-%d"), "start": start, "status": O.sv(m.get("match_status")).lower(),
-                    "round": int(rnd) if rnd.isdigit() else None, "venue": O.sv((m.get("venue") or {}).get("name"))})
+        r = {"id": str(m.get("id")), "home": O.TEAMNAME.get(m["home_team"]["name"], m["home_team"]["name"]),
+             "away": O.TEAMNAME.get(m["away_team"]["name"], m["away_team"]["name"]),
+             "date": d.strftime("%Y-%m-%d"), "start": start, "status": O.sv(m.get("match_status")).lower(),
+             "round": int(rnd) if rnd.isdigit() else None, "venue": O.sv((m.get("venue") or {}).get("name"))}
+        hs, as_ = O.sv(m.get("home_score")), O.sv(m.get("away_score"))
+        if r["status"] == "complete" and hs.isdigit() and as_.isdigit() and hs != as_:
+            r["nblScore"] = [int(hs), int(as_)]          # the NBL's own final score (home, away)
+        out.append(r)
     return sorted(out, key=lambda r: r["start"])
 
 
@@ -240,6 +248,13 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
         match_of[min(c, key=lambda k: abs((day(fx[k]["date"]) - day(g["date"])).days))] = g
     sched = [r for k, r in enumerate(fx) if k not in match_of]
     late = [r for r in sched if r["status"] == "complete"]
+    # finished by the NBL's fixture, with its final score, but not in this site's box scores yet (ESPN hasn't
+    # published the box score, or a check held the game): the result counts on the ladder with the NBL's own score
+    # and the game isn't simulated; the team strengths use box scores only, so they add it when its box score arrives
+    res = [r for r in late if r.get("nblScore")]
+    res_ids = {r["id"] for r in res}
+    sched = [r for r in sched if r["id"] not in res_ids]
+    late = [r for r in late if r["id"] not in res_ids]          # finished, no result to count: still simulated
     total_games = len(fx)
 
     VE = venue_edge(fx)
@@ -249,12 +264,12 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
     luck_t, gp_t, shoot, lg3, lgft = (M[k] for k in ("luck_t", "gp_t", "shoot", "lg3", "lgft"))
 
     # ---- current records ----
-    W, L, PF, PA = (collections.Counter() for _ in range(4))
+    W, L, PF, PA, GP = (collections.Counter() for _ in range(5))
     known = collections.defaultdict(lambda: [0, 0.0])
     close = collections.defaultdict(lambda: [0, 0])
-    for g in games:
-        h, a, hp, ap = g["home"]["team"], g["away"]["team"], g["home"]["pts"], g["away"]["pts"]
-        PF[h] += hp; PA[h] += ap; PF[a] += ap; PA[a] += hp
+    for h, a, hp, ap in ([(g["home"]["team"], g["away"]["team"], g["home"]["pts"], g["away"]["pts"]) for g in games]
+                         + [(r["home"], r["away"], *r["nblScore"]) for r in res]):
+        PF[h] += hp; PA[h] += ap; PF[a] += ap; PA[a] += hp; GP[h] += 1; GP[a] += 1
         (W if hp > ap else L)[h] += 1; (W if ap > hp else L)[a] += 1
         i, j = ix[h], ix[a]
         known[(i, j)][0] += hp > ap; known[(j, i)][0] += ap > hp
@@ -345,7 +360,7 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
             "posProb": [r3(v) for v in np.bincount(pos[:, i], minlength=N + 1)[1:] / SIMS],
             "avgPos": round(float(pos[:, i].mean()), 2),
             "rating": round(float(mu[i]), 2), "net100": round(float(100 * mu[i] / pace), 1),
-            "margin": round((PF[t] - PA[t]) / gp_t[t], 1) if gp_t[t] else None,
+            "margin": round((PF[t] - PA[t]) / GP[t], 1) if GP[t] else None,
             "luck": round(luck_t[t] / gp_t[t], 2) if gp_t[t] else None,
             "shoot": {"tp": r3(sc["tpm"] / sc["tpa"]) if sc["tpa"] else None, "xtp": r3(sc["x3"] / sc["tpa"]) if sc["tpa"] else None,
                       "otp": r3(sc["otpm"] / sc["otpa"]) if sc["otpa"] else None, "oxtp": r3(sc["ox3"] / sc["otpa"]) if sc["otpa"] else None,
@@ -357,13 +372,15 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
         })
     status = {
         "computedAt": datetime.datetime.now(SYD).isoformat(timespec="seconds"),
-        "lastGame": max((g["date"] for g in games), default=None),
-        "gamesPlayed": len(games), "gamesLeft": len(sched), "totalGames": total_games,
+        "lastGame": max([g["date"] for g in games] + [r["date"] for r in res], default=None),
+        "gamesPlayed": len(games) + len(res), "gamesLeft": len(sched), "totalGames": total_games,
         "finishedNotInData": [f"{r['date']} {r['away']} at {r['home']}" for r in late],
+        "nblResults": [f"{r['date']} {r['away']} at {r['home']} {r['nblScore'][1]}-{r['nblScore'][0]}" for r in res],
         "sims": SIMS, "seed": SEED, "homeEdge": round(hca, 2), "homeEdgeSd": round(hca_sd, 2),
         "gameSd": float(sig_raw), "adjGameSd": float(sig_adj), "tau": round(tau_m, 2), "pace": round(pace, 1),
         "lg3": r3(lg3), "lgft": r3(lgft),
-        "source": "This site's box scores and Player cards; the remaining fixture from the NBL's own API (prod.rosetta.nbl.com.au)",
+        "source": "This site's box scores and Player cards; the remaining fixture, and the final score of any finished game "
+                  "whose box score isn't in this site's data yet, from the NBL's own API (prod.rosetta.nbl.com.au)",
         "method": ["Team strength = point margin per game adjusted for opponent and home court, with shooting luck taken out",
                    "Shooting luck = 3s and free throws made minus expected: every shooter's estimated true 3P% / FT% "
                    "(this season plus his past seasons on the Player cards), the defence's small effect on 3P% allowed "
@@ -371,6 +388,8 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
                    "Ratings pulled toward average by how few games each team has played",
                    f"The {len(sched)} remaining games played out {SIMS:,} times; projected record = average wins, "
                    "rounded so the ladder adds up",
+                   "Results: this site's box scores; a game the NBL has as finished before its box score is in this "
+                   "site's data counts with the NBL's own final score (its box score joins the team strengths when it arrives)",
                    "Home edge: one figure for the league (clubs' true home advantages differ by too little to measure), "
                    "and none where the game is in another club's home building: a neutral-venue round or a shared-arena derby",
                    "Ladder ties: wins, then wins between the tied teams, then points difference in those games, then overall",
@@ -394,14 +413,17 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
             e["edge"] = VE[r["id"]]             # share of the home edge at this venue (left out where it is all of it)
         g = match_of.get(k)
         pg = prev_g.get(r["id"])
-        if g:
-            e["hs"], e["as"] = g["home"]["pts"], g["away"]["pts"]
+        if g or r["id"] in res_ids:
+            if g:
+                e["hs"], e["as"] = g["home"]["pts"], g["away"]["pts"]
+            else:                               # the NBL's final score; the box score isn't in this site's data yet
+                (e["hs"], e["as"]), e["scoreFrom"] = r["nblScore"], "nbl"
             if pg and pg.get("hs") is None and pg.get("pHome") is not None:
                 e["tip"] = {"p": pg["pHome"], "m": pg["margin"], "at": pg.get("tipAt") or prev_at, "src": "live"}
             elif pg and pg.get("tip"):
                 e["tip"] = dict(pg["tip"])
             else:
-                need_bt[g["date"]].append(e)
+                need_bt[g["date"] if g else r["date"]].append(e)
         elif pg and pg.get("hs") is None and pg.get("pHome") is not None and started(r, now_utc):
             # under way, or over but not in this site's data yet (it settles first, or a check held it): the tip
             # made before tip-off stands, with who's available as it was then - never a tip made after tip-off

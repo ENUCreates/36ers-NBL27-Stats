@@ -2,9 +2,13 @@
  "status": {
   "lastGameDate": "2026-12-13",
   "source": "ESPN box scores, checked against the NBL's official box scores; lineups, shots, rotations, clutch and assists from the NBL's own play-by-play (ESPN's where it doesn't add up); full rebuild once a day",
-  "updatedAt": "2026-12-14T09:11:02+11:00",
+  "updatedAt": "2026-12-14T23:24:18+11:00",
   "games": 89,
-  "changes": [],
+  "changes": [
+   "lineups: 1 game(s) updated",
+   "pshots: 1 game(s) updated",
+   "events: 1 game(s) updated"
+  ],
   "official": {
    "games": 89,
    "pending": 0,
@@ -1035,16 +1039,16 @@
     "2026-11-21 Tasmania JackJumpers: official box has Jed Richardson (00:01, 0 pts), ESPN's box score does not - added from the official box score",
     "2026-12-11 New Zealand Breakers: official box has Preston Le (04:54, 0 pts), ESPN's box score does not - not added (ESPN has a line in that team-game the official box doesn't)"
    ],
-   "checkedAt": "2026-12-14T09:11:02+11:00"
+   "checkedAt": "2026-12-14T23:24:18+11:00"
   },
-  "warning": "held (failed checks, previous version kept): 2026-12-05 South East Melbourne Phoenix at Cairns Taipans: Cairns Taipans points don't reconcile (101 vs 103)"
+  "warning": "held (failed checks, previous version kept): 2026-12-13 Perth Wildcats at South East Melbourne Phoenix: 'offensiveRebounds'; held (failed checks, previous version kept): 2026-12-05 South East Melbourne Phoenix at Cairns Taipans: Cairns Taipans points don't reconcile (101 vs 103)"
  },
  "shots_status": {
   "basket": {
    "x": 25,
    "y": 0
   },
-  "checkedAt": "2026-12-14T09:11:02+11:00",
+  "checkedAt": "2026-12-14T23:24:18+11:00",
   "games": 89,
   "medianErr": 0.24,
   "mismatches": 1,
@@ -1054,12 +1058,12 @@
   }
  },
  "players_status": {
-  "checkedAt": "2026-12-14T09:11:02+11:00",
+  "checkedAt": "2026-12-14T23:24:18+11:00",
   "games": 89,
   "mismatches": 0
  },
  "lineups_status": {
-  "checkedAt": "2026-12-14T09:11:02+11:00",
+  "checkedAt": "2026-12-14T23:24:18+11:00",
   "games": 89,
   "invalid": 1,
   "method": "Who is on the floor: the NBL's own play-by-play (every substitution recorded) wherever it reproduces the official box score - every player's minutes and plus-minus (nbl_lineups.py); otherwise solved from ESPN play-by-play and matched to each player's official minutes and plus-minus (oncourt.py)",
@@ -1071,11 +1075,11 @@
    "unrecordedSwapsPerTeamGame": 0.3
   },
   "sources": {
-   "nbl": 170,
-   "espn": 8
+   "nbl": 172,
+   "espn": 6
   },
   "notes": [
-   "lineups by team-game: espn 8, nbl 166, nbl (last run's) 4",
+   "lineups by team-game: espn 6, nbl 168, nbl (last run's) 4",
    "2026-10-03 Tasmania JackJumpers at Brisbane Bullets Brisbane Bullets: this run's NBL play-by-play doesn't add up (floor time 2700s, game 5700s) - last run's NBL lineups kept",
    "2026-10-03 Tasmania JackJumpers at Brisbane Bullets Tasmania JackJumpers: this run's NBL play-by-play doesn't add up (floor time 2700s, game 5700s) - last run's NBL lineups kept",
    "2026-10-02 Adelaide 36ers at Illawarra Hawks Illawarra Hawks: NBL play-by-play not used (Illawarra Hawks: 4 on the floor in period 1 with 361s left; Illawarra Hawks: 4 on the floor in period 1 with 358s left; Illawarra Hawks: 4 on the floor in period 1 with 358s left)",
@@ -1085,13 +1089,11 @@
    "2026-11-14 Illawarra Hawks at Perth Wildcats Illawarra Hawks: NBL play-by-play not used (floor time 2700s, game 5700s)",
    "2026-11-13 Brisbane Bullets at New Zealand Breakers New Zealand Breakers: this run's NBL play-by-play doesn't add up (floor time 2700s, game 5700s) - last run's NBL lineups kept",
    "2026-11-13 Brisbane Bullets at New Zealand Breakers Brisbane Bullets: this run's NBL play-by-play doesn't add up (floor time 2700s, game 5700s) - last run's NBL lineups kept",
-   "2026-12-13 Sydney Kings at Adelaide 36ers Adelaide 36ers: NBL play-by-play not used (Adelaide 36ers: 4 on the floor in period 3 with 216s left; Adelaide 36ers: 4 on the floor in period 3 with 216s left; Adelaide 36ers: 4 on the floor in period 3 with 216s left)",
-   "2026-12-13 Sydney Kings at Adelaide 36ers Sydney Kings: NBL play-by-play not used (Tyler Robertson -6, official -4; Mawot Mag +14, official +12; Torrey Craig +18, official +16)",
    "2026-12-11 Sydney Kings at New Zealand Breakers New Zealand Breakers: NBL play-by-play not used (page check: Preston Le Gassick 0.0 min on the floor, box 5)"
   ]
  },
  "pshots_status": {
-  "checkedAt": "2026-12-14T09:11:02+11:00",
+  "checkedAt": "2026-12-14T23:24:18+11:00",
   "games": 89,
   "basket": {
    "x": 25,
@@ -1113,15 +1115,15 @@
   "frame": "x across the court 0-50 ft with the basket at 25, y = feet from the basket toward halfway"
  },
  "events_status": {
-  "checkedAt": "2026-12-14T09:11:02+11:00",
+  "checkedAt": "2026-12-14T23:24:18+11:00",
   "games": 89,
   "badTeamGames": 1,
   "sources": {
-   "nbl": 171,
-   "espn": 7
+   "nbl": 173,
+   "espn": 5
   },
   "notes": [
-   "events by team-game: espn 7, nbl 167, nbl (last run's) 4",
+   "events by team-game: espn 5, nbl 169, nbl (last run's) 4",
    "2026-10-03 Tasmania JackJumpers at Brisbane Bullets Brisbane Bullets: this run's NBL play-by-play doesn't add up (floor time 2700s, game 5700s) - last run's NBL events kept",
    "2026-10-03 Tasmania JackJumpers at Brisbane Bullets Tasmania JackJumpers: this run's NBL play-by-play doesn't add up (floor time 2700s, game 5700s) - last run's NBL events kept",
    "2026-10-02 Adelaide 36ers at Illawarra Hawks Illawarra Hawks: NBL events not used (Illawarra Hawks: 4 on the floor in period 1 with 361s left; Illawarra Hawks: 4 on the floor in period 1 with 358s left; Illawarra Hawks: 4 on the floor in period 1 with 358s left)",
@@ -1131,19 +1133,17 @@
    "2026-11-14 Illawarra Hawks at Perth Wildcats Illawarra Hawks: NBL events not used (floor time 2700s, game 5700s)",
    "2026-11-13 Brisbane Bullets at New Zealand Breakers New Zealand Breakers: this run's NBL play-by-play doesn't add up (floor time 2700s, game 5700s) - last run's NBL events kept",
    "2026-11-13 Brisbane Bullets at New Zealand Breakers Brisbane Bullets: this run's NBL play-by-play doesn't add up (floor time 2700s, game 5700s) - last run's NBL events kept",
-   "2026-12-13 Sydney Kings at Adelaide 36ers Adelaide 36ers: NBL events not used (Adelaide 36ers: 4 on the floor in period 3 with 216s left; Adelaide 36ers: 4 on the floor in period 3 with 216s left; Adelaide 36ers: 4 on the floor in period 3 with 216s left)",
-   "2026-12-13 Sydney Kings at Adelaide 36ers Sydney Kings: NBL events not used (Tyler Robertson -6, official -4; Mawot Mag +14, official +12; Torrey Craig +18, official +16)",
    "left out (don't reconcile with the box score): 2026-11-15 New Zealand Breakers"
   ],
   "method": "Rotations, clutch, possessions and assists from the NBL's own play-by-play wherever its lineups reproduce the official box score (nbl_events.py); otherwise from ESPN's (events.py)"
  },
  "periods_status": {
-  "checkedAt": "2026-12-14T09:11:02+11:00",
+  "checkedAt": "2026-12-14T23:24:18+11:00",
   "games": 89,
   "notes": [
    "team stats by period: 88 by period, 1 last run's kept",
    "2026-11-13 Brisbane Bullets at New Zealand Breakers: this run's team stats by period don't add up (New Zealand Breakers fga differs from this site's box score) - last run's kept",
-   "players by period: 58 every player adds up, 31 some fields left out; fields left out: {'tov': 2, 'ast': 5, 'dreb': 8, 'oreb': 15, 'min': 7, 'pts': 5, 'ftm': 4, 'fta': 4, 'pf': 40, 'fga': 5, 'pm': 15, 'blk': 1, 'fgm': 3}",
+   "players by period: 58 every player adds up, 31 some fields left out; fields left out: {'tov': 2, 'ast': 5, 'dreb': 8, 'oreb': 15, 'min': 5, 'pts': 5, 'ftm': 4, 'fta': 4, 'pf': 40, 'fga': 5, 'fgm': 3, 'pm': 5}",
    "2026-09-20 Andrew Carr: by quarter doesn't add up to the box score for tov",
    "2026-09-20 Matthew Dellavedova: by quarter doesn't add up to the box score for tov",
    "2026-10-04 Sam Mennenga: by quarter doesn't add up to the box score for ast",

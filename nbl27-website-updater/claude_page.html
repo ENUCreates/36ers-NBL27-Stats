@@ -2746,7 +2746,7 @@ function renderLadder(){
     T.map(t=>`<tr>${tm(t)}${(t.posProb||[]).map(v=>`<td class="h" style="--a:${Math.round(v*100)}">${v<0.005?"":pc0(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   [el,pe].forEach(x=>x.querySelectorAll("td.tm button").forEach(b=>b.onclick=()=>{current=b.dataset.team;show("team")}));
   renderTips();
-  const late=(S.finishedNotInData||[]).length,upd=S.computedAt?new Date(S.computedAt).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"–";
+  const late=(S.finishedNotInData||[]).length,nr=(S.nblResults||[]).length,upd=S.computedAt?new Date(S.computedAt).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"–";
   ne.innerHTML=[`<b>HOW IT'S WORKED OUT</b>`,
     `Projected = the average record over ${(S.sims||0).toLocaleString("en-AU")} simulations of the ${S.gamesLeft} games left in the NBL's fixture, rounded so the ladder adds up to ${S.totalGames} wins. Likely wins = the middle 80% of those simulated seasons.`,
     `Team strength = point margin per game, adjusted for the opponent and home court, with shooting luck taken out, then pulled toward average by how few games each team has played. Each simulation also varies every team's strength by how uncertain it still is.`,
@@ -2755,7 +2755,7 @@ function renderLadder(){
     `Ladder ties are split the NBL's way: wins between the tied teams, then points difference in those games, then overall points (the model uses overall points difference where the NBL uses points percentage).`,
     `Tips: each game's chance comes from the same model (both teams' strength, home edge ${sgn(S.homeEdge)} points, none in another club's home building, and how much single games swing). The margin is the expected winning margin. A played game keeps the last tip made before it, and tips are never re-done afterwards. Back-tested tips, for games played before tips were kept, use only the games played before that day.`,
     `Who's available: for each game to come, both teams are adjusted for players out (from the injury list) or back, compared with the games their strength is built on. A player's value comes from his Game Score per 40 minutes this season, scaled by a fit on 1,458 past NBL games where the box scores show who played. Players already missing from most games barely move it. Rest isn't included: it made no measurable difference in those seasons.`,
-    `Updated ${upd} with games through ${dShort(S.lastGame)}.${late?` ${late} finished game${late===1?" isn't":"s aren't"} in the data yet and ${late===1?"is":"are"} simulated.`:""}`].map(x=>`<span>${x}</span>`).join("");
+    `Updated ${upd} with games through ${dShort(S.lastGame)}.${late?` ${late} finished game${late===1?" isn't":"s aren't"} in the data yet and ${late===1?"is":"are"} simulated.`:""}${nr?` ${nr===1?"1 result is":nr+" results are"} the NBL's final score${nr===1?"":"s"}: ${nr===1?"that game's box score isn't":"those games' box scores aren't"} in the data yet, so team strengths add ${nr===1?"it":"them"} when ${nr===1?"it arrives":"they arrive"}.`:""}`].map(x=>`<span>${x}</span>`).join("");
 }
 
 // ---- Round-by-round tips (games in data/ladder.json): every game still to play has the chance the home team wins and
