@@ -2,13 +2,9 @@
  "status": {
   "lastGameDate": "2026-12-13",
   "source": "ESPN box scores, checked against the NBL's official box scores; lineups, shots, rotations, clutch and assists from the NBL's own play-by-play (ESPN's where it doesn't add up); full rebuild once a day",
-  "updatedAt": "2026-12-14T23:24:18+11:00",
+  "updatedAt": "2026-12-15T08:58:47+11:00",
   "games": 89,
-  "changes": [
-   "lineups: 1 game(s) updated",
-   "pshots: 1 game(s) updated",
-   "events: 1 game(s) updated"
-  ],
+  "changes": [],
   "official": {
    "games": 89,
    "pending": 0,
@@ -1039,7 +1035,7 @@
     "2026-11-21 Tasmania JackJumpers: official box has Jed Richardson (00:01, 0 pts), ESPN's box score does not - added from the official box score",
     "2026-12-11 New Zealand Breakers: official box has Preston Le (04:54, 0 pts), ESPN's box score does not - not added (ESPN has a line in that team-game the official box doesn't)"
    ],
-   "checkedAt": "2026-12-14T23:24:18+11:00"
+   "checkedAt": "2026-12-15T08:58:47+11:00"
   },
   "warning": "held (failed checks, previous version kept): 2026-12-13 Perth Wildcats at South East Melbourne Phoenix: 'offensiveRebounds'; held (failed checks, previous version kept): 2026-12-05 South East Melbourne Phoenix at Cairns Taipans: Cairns Taipans points don't reconcile (101 vs 103)"
  },
@@ -1048,7 +1044,7 @@
    "x": 25,
    "y": 0
   },
-  "checkedAt": "2026-12-14T23:24:18+11:00",
+  "checkedAt": "2026-12-15T08:58:47+11:00",
   "games": 89,
   "medianErr": 0.24,
   "mismatches": 1,
@@ -1058,12 +1054,12 @@
   }
  },
  "players_status": {
-  "checkedAt": "2026-12-14T23:24:18+11:00",
+  "checkedAt": "2026-12-15T08:58:47+11:00",
   "games": 89,
   "mismatches": 0
  },
  "lineups_status": {
-  "checkedAt": "2026-12-14T23:24:18+11:00",
+  "checkedAt": "2026-12-15T08:58:47+11:00",
   "games": 89,
   "invalid": 1,
   "method": "Who is on the floor: the NBL's own play-by-play (every substitution recorded) wherever it reproduces the official box score - every player's minutes and plus-minus (nbl_lineups.py); otherwise solved from ESPN play-by-play and matched to each player's official minutes and plus-minus (oncourt.py)",
@@ -1093,7 +1089,7 @@
   ]
  },
  "pshots_status": {
-  "checkedAt": "2026-12-14T23:24:18+11:00",
+  "checkedAt": "2026-12-15T08:58:47+11:00",
   "games": 89,
   "basket": {
    "x": 25,
@@ -1115,7 +1111,7 @@
   "frame": "x across the court 0-50 ft with the basket at 25, y = feet from the basket toward halfway"
  },
  "events_status": {
-  "checkedAt": "2026-12-14T23:24:18+11:00",
+  "checkedAt": "2026-12-15T08:58:47+11:00",
   "games": 89,
   "badTeamGames": 1,
   "sources": {
@@ -1138,7 +1134,7 @@
   "method": "Rotations, clutch, possessions and assists from the NBL's own play-by-play wherever its lineups reproduce the official box score (nbl_events.py); otherwise from ESPN's (events.py)"
  },
  "periods_status": {
-  "checkedAt": "2026-12-14T23:24:18+11:00",
+  "checkedAt": "2026-12-15T08:58:47+11:00",
   "games": 89,
   "notes": [
    "team stats by period: 88 by period, 1 last run's kept",
