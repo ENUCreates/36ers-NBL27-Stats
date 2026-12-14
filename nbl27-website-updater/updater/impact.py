@@ -77,6 +77,24 @@ def label(season):
     return "NBL" + str(int(season[:4]) + 1)[2:]
 
 
+def pmin(v):
+    """minutes from the NBL feed's 'PT4M54S', a '04:54' clock or a number"""
+    if v is None or v == "":
+        return 0.0
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = re.match(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?$", str(v))
+    if m:
+        return 60 * float(m.group(1) or 0) + float(m.group(2) or 0) + float(m.group(3) or 0) / 60
+    m = re.match(r"(\d+):(\d+)", str(v))
+    if m:
+        return int(m.group(1)) + int(m.group(2)) / 60
+    try:
+        return float(v)
+    except ValueError:
+        return 0.0
+
+
 def poss(s):
     return s.get("fga", 0) - s.get("oreb", 0) + s.get("tov", 0) + 0.44 * s.get("fta", 0)
 
@@ -119,6 +137,13 @@ def nbl27(root, off, pairs, index, hist):
                 key_of.setdefault(x["id"], nkey(x["name"]))
                 names[key_of[x["id"]]][x["name"]] += 1
     espn = {k: e for e, k in key_of.items()}
+    # a player the NBL's play-by-play names differently from ESPN (its feed can cut a surname short: "Preston Le" for
+    # Preston Le Gassick, 11 Dec 2026) isn't in the ESPN-official pairs, so his stints and his box-score line would be
+    # two different players. In a team-game where exactly one play-by-play player and exactly one ESPN box-score player
+    # are left unmatched, with the same points and minutes within a minute and a half, they are the same man: his
+    # stints take the box-score line's key (alias, by the NBL's player id, so it holds for his later games too)
+    alias, aliased = {}, []
+    pdoc = {d["espnId"]: d for d in players}
     talent = {}
     for e, k in key_of.items():
         if e in p3e:
@@ -131,7 +156,7 @@ def nbl27(root, off, pairs, index, hist):
         on = NL.starters(m, plays)
         keep = set(NS.clean({**m, "plays": plays})[0])
         nm = {p["pid"]: p["name"] for p in m["players"]}
-        kk = lambda pid: key_of.get(espn_of.get(pid)) or nkey(nm.get(pid, str(pid)))
+        kk = lambda pid: alias.get(pid) or key_of.get(espn_of.get(pid)) or nkey(nm.get(pid, str(pid)))
         tal = lambda pid: talent.get(kk(pid)) or tuple(hist["talent"].get(kk(pid), (lg3, lgft)))
         out = collections.defaultdict(lambda: [0.0, Counter(), Counter()])
         bad = []
@@ -184,6 +209,18 @@ def nbl27(root, off, pairs, index, hist):
         S, probs, nper = NL.stints(m)
         if any(NL.check(m, S, probs, nper, {teams[0]: g["home"], teams[1]: g["away"]}).values()):
             nbad["doesn't reproduce the box score"] += 1; continue
+        d = pdoc.get(g["id"].replace("espn-", ""))
+        for t in (teams if d else ()):
+            bx = {key_of[x["id"]]: x for x in d["teams"].get(t, []) if (x.get("min") or 0) > 0 and x["id"] in key_of}
+            pb = [p for p in m["players"] if p.get("team") == t and pmin(p.get("min")) > 0]
+            base = lambda p: alias.get(p["pid"]) or key_of.get(espn_of.get(p["pid"])) or nkey(p.get("name") or str(p["pid"]))
+            lp = [p for p in pb if base(p) not in bx]
+            lb = [k for k in bx if k not in {base(p) for p in pb}]
+            if len(lp) == 1 and len(lb) == 1:
+                p, x = lp[0], bx[lb[0]]
+                if abs(pmin(p.get("min")) - (x.get("min") or 0)) <= 1.5 and p.get("pts") == (x.get("pts") or 0):
+                    alias[p["pid"]] = lb[0]
+                    aliased.append(f"{g['date']} {t}: play-by-play '{p.get('name')}' = box score '{x['name']}'")
         jt, bad, kk = joint(m)
         H, A = Counter(), Counter()
         for v in jt.values():
@@ -208,7 +245,7 @@ def nbl27(root, off, pairs, index, hist):
                 if mn > 0:
                     rows.append([key_of[x["id"]], CUR, g["id"], t, 1 if x.get("starter") else 0, mn, gp * mn / gm,
                                  [x.get(f) or 0 for f in BOXF]])
-    return sgames, rows, espn, names, talent, (lg3, lgft), len(games), dict(nbad)
+    return sgames, rows, espn, names, talent, (lg3, lgft), len(games), dict(nbad), aliased
 
 
 # ------------------------------------------------------------------ the model
@@ -257,12 +294,15 @@ def fit(sgames, PS, PG, talent_of, lam=None):
     mu = {f: tn[f] / td[f] for f in FEATS[:-1]}
     Rall = {k: rates(cnt[k][0], cnt[k][1], PS[k]["min"], PS[k]["g"], mu) for k in PS}
     centre = {}
+    # a player-season on the floor with no box-score line has no possessions (weight 0) and no minutes a game (NaN):
+    # it must not count in the season's averages or the feature scales (0 x NaN would make them all NaN)
     for s in sorted({k[1] for k in pss}):
         ks = [k for k in pss if k[1] == s]
         w = np.array([PS[k]["poss"] for k in ks])
-        centre[s] = (np.array([Rall[k] for k in ks]) * w[:, None]).sum(0) / w.sum()
+        R = np.array([Rall[k] for k in ks]); R[np.isnan(R)] = 0.0
+        centre[s] = (R * w[:, None]).sum(0) / w.sum()
     allw = np.array([PS[k]["poss"] for k in pss])
-    C = np.array([Rall[k] - centre[k[1]] for k in pss])
+    C = np.array([Rall[k] - centre[k[1]] for k in pss]); C[np.isnan(C)] = 0.0
     scale = np.sqrt((C ** 2 * allw[:, None]).sum(0) / allw.sum())
     iO = [FEATS.index(f) for f in OFF]; iD = [FEATS.index(f) for f in DEF]
     cache = {}
@@ -382,7 +422,7 @@ def best_name(variants):
 def run(root, off, pairs, index):
     """Rebuild data/impact.json. -> report lines (raises on failure; the caller keeps the previous file)"""
     h, hgames, hrows = load_hist()
-    sg27, rows27, espn, names27, talent27, lg27, ngames27, bad27 = nbl27(root, off, pairs, index, h)
+    sg27, rows27, espn, names27, talent27, lg27, ngames27, bad27, aliased = nbl27(root, off, pairs, index, h)
     PS, PG = tally(hrows + rows27)
     ht = h["talent"]; L = h["league"]
 
@@ -398,8 +438,12 @@ def run(root, off, pairs, index):
     seasons = {}
     used = Counter(g["season"] for g in hgames + sg27)
     totals = {s: v["games"] for s, v in h["seasons"].items()}; totals[CUR] = ngames27
+    nobox = []
     for (k, s), v in out.items():
         p = PS[(k, s)]
+        if not p["g"]:                  # on the floor in the play-by-play, no box-score line: no rating to show
+            nobox.append(f"{label(s)} {k}")
+            continue
         nm = best_name(names27[k]) if names27.get(k) else best_name(names[k]) if names.get(k) else k
         teams = [t for t, _ in p["teams"].most_common()]
         O = v["oB"] + v["oC"]; Dv = v["dB"] + v["dC"]
@@ -420,7 +464,7 @@ def run(root, off, pairs, index):
         "stints": M["stints"], "players": M["players"], "feats": FEATS, "off": OFF, "def": DEF,
         "weights": {"O": {f: round(a, 4) for f, a in M["aO"].items()}, "D": {f: round(a, 4) for f, a in M["aD"].items()}},
         "homeEdge": round(M["home"], 2), "sigma": round(M["sig"] / 100, 3), "kShr": K_SHR, "lam": LAM, "forward": FORWARD,
-        "nbl27Left": bad27},
+        "nbl27Left": bad27, "nameMatches": aliased, "noBoxLine": nobox},
         "seasons": {s: {"label": label(s), "games": totals.get(s), "used": used.get(s, 0),
                         "avg": [round(float(x), 2) for x in M["centre"][s]],
                         "players": sorted(v, key=lambda r: -(r["o"] + r["d"]))} for s, v in sorted(seasons.items())}}
@@ -429,9 +473,11 @@ def run(root, off, pairs, index):
         json.dump(doc, f, separators=(",", ":"))
     os.replace(fp + ".tmp", fp)
     top = doc["seasons"][CUR]["players"][:5] if CUR in doc["seasons"] else []
-    return [f"impact: {sum(len(v['players']) for v in doc['seasons'].values())} player-seasons, {M['stints']} stints; NBL27 "
+    return ([f"impact: {sum(len(v['players']) for v in doc['seasons'].values())} player-seasons, {M['stints']} stints; NBL27 "
             f"{used.get(CUR, 0)} of {ngames27} games in the on-court part" + (f" (left out: {bad27})" if bad27 else "")
             + "; top: " + ", ".join(f"{r['n']} {r['o'] + r['d']:+.1f}" for r in top)]
+            + [f"impact: matched by box-score line: {x}" for x in aliased]
+            + [f"impact: on the floor with no box-score line, not shown: {x}" for x in nobox])
 
 
 def main():
