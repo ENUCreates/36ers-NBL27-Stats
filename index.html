@@ -128,6 +128,7 @@ img.logo,.code{width:36px;height:27px;flex:none;border-radius:3px;vertical-align
 img.logo{object-fit:contain;background:#fff;padding:2px 3px;display:inline-block}
 img.logo.dark{background:#111}
 :root[data-bg="white"] img.logo{box-shadow:0 0 0 1px var(--line)}
+:root[data-bg="white"] .sz-zone{fill:color-mix(in srgb,var(--big) 12%,transparent)}
 .team-head img.logo,.team-head .code{width:58px;height:43px;line-height:43px;font-size:18px}
 .sep{border-left:1px solid var(--line)}
 td.hi{background:var(--good-bg);font-weight:600}
@@ -435,6 +436,26 @@ table.heat td.h{text-align:center;min-width:46px;background:color-mix(in srgb,va
 table.heat tbody tr:hover td.h{background:color-mix(in srgb,var(--accent) calc(var(--a) * .85%),var(--soft))}
 /* Round-by-round tips: home team on the left; the tipped side of the bar in red */
 .tiprec{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13px;color:var(--muted);margin-bottom:12px}
+/* Finals-proof zone (Projected ladder, below the tips): offence v a set defence (x), defence v a set offence (y), every
+   champion's (stars) and grand-final loser's (rings) regular season since NBL16, and the gold zone the champions all
+   finished in */
+.sz-lede{color:var(--muted);font-size:13px;margin:-2px 0 12px;max-width:80ch}
+.sz-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.sz-grid{stroke:var(--line-soft);stroke-width:1}
+.sz-axis{stroke:var(--line);stroke-width:1.4}
+.sz-zone{fill:color-mix(in srgb,var(--big) 15%,transparent);stroke:var(--big);stroke-width:1.5;stroke-linejoin:round}
+.sz-star{fill:var(--big)}
+.sz-ring{fill:none;stroke:var(--big);stroke-width:1.6}
+.sz-lead{stroke:var(--muted);stroke-width:1}
+.sz-dot{fill:var(--ink)}
+.sz-tbox{stroke:var(--line);stroke-width:1}
+.sz-team.in .sz-tbox{stroke:var(--big);stroke-width:2.5}
+svg text.sz-zt{font:800 condensed 20px var(--display);fill:var(--big)}
+svg text.sz-zs{font:500 11px var(--body);fill:var(--big)}
+svg text.sz-al{font:600 11.5px var(--body);fill:var(--muted)}
+.sz-legend{margin:8px 0 14px}
+.sz-legend .z{color:var(--big)}
+table.sz td.in{color:var(--big);font-weight:700}
 .tiprec b{color:var(--ink);font-weight:700}
 .rchips{gap:0}
 .rchips .chip{min-width:38px;text-align:center;justify-content:center;border-radius:0;margin:0 -1px -1px 0;padding:8px 6px}
@@ -796,6 +817,8 @@ tr.imp-det:hover>td{background:var(--bg)}
     <div class="tiprec" id="tiprec"></div>
     <div class="chips rchips" id="rndpicker" style="margin-bottom:12px"></div>
     <div class="panel" id="rtips"></div>
+    <h3 class="sech">Finals-proof zone</h3>
+    <div id="setzone"></div>
     <h3 class="sech">Chance of each finishing position (%)</h3>
     <div class="panel scroll" id="ladpos"></div>
     <div class="notes fblock" id="ladnote"></div>
@@ -2743,7 +2766,7 @@ const ladderOf=team=>(LADDER?.teams||[]).find(t=>t.team===team);
 function renderLadder(){
   const el=document.getElementById("ladder"),pe=document.getElementById("ladpos"),ne=document.getElementById("ladnote");if(!el)return;
   const T=LADDER?.teams||[],S=LADDER?.status||{};
-  if(!T.length){el.innerHTML=`<div class="empty"><strong>No projection yet</strong>The daily update adds it.</div>`;pe.innerHTML="";ne.innerHTML="";renderTips();return}
+  if(!T.length){el.innerHTML=`<div class="empty"><strong>No projection yet</strong>The daily update adds it.</div>`;pe.innerHTML="";ne.innerHTML="";renderTips();renderZone();return}
   const run=t=>t.runHomeRank==null?"–":t.runHomeRank===1?"Hardest":t.runHomeRank===T.length?"Easiest":ordinal(t.runHomeRank)+" hardest";
   const tm=t=>`<td class="tm"><button data-team="${TEAMS[t.team]?.c}"><span class="lpos">${t.pos}</span>${code(t.team)}<span class="nm">${disp(t.team)}</span></button></td>`;
   el.innerHTML=`<table><thead><tr><th class="tm">Team</th><th>Now</th><th>Projected</th><th title="The middle 80% of simulated seasons">Likely wins</th><th>Top 2</th><th>Top 6</th><th title="Team strength per 100 possessions, shooting luck taken out">Adj. net</th><th title="Points a game gained (+) or lost (−) from threes and free throws made above or below expectation">Shooting luck</th><th title="How strong the remaining opponents are">Run home</th><th>Games left</th></tr></thead><tbody>${
@@ -2751,7 +2774,7 @@ function renderLadder(){
   pe.innerHTML=`<table class="heat"><thead><tr><th class="tm">Team</th>${T.map((_,i)=>`<th>${ordinal(i+1)}</th>`).join("")}</tr></thead><tbody>${
     T.map(t=>`<tr>${tm(t)}${(t.posProb||[]).map(v=>`<td class="h" style="--a:${Math.round(v*100)}">${v<0.005?"":pc0(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   [el,pe].forEach(x=>x.querySelectorAll("td.tm button").forEach(b=>b.onclick=()=>{current=b.dataset.team;show("team")}));
-  renderTips();
+  renderTips();renderZone();
   const late=(S.finishedNotInData||[]).length,nr=(S.nblResults||[]).length,upd=S.computedAt?new Date(S.computedAt).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"–";
   ne.innerHTML=[`<b>HOW IT'S WORKED OUT</b>`,
     `Projected = the average record over ${(S.sims||0).toLocaleString("en-AU")} simulations of the ${S.gamesLeft} games left in the NBL's fixture, rounded so the ladder adds up to ${S.totalGames} wins. Likely wins = the middle 80% of those simulated seasons.`,
@@ -2807,6 +2830,104 @@ function renderTips(){
   box.querySelectorAll(".mrow.clk").forEach(r=>{const go=()=>toggleMX(r.dataset.id);r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   R.forEach(g=>{if(mxOpen.has(g.id))drawMX(g)});
 }
+
+// ---- Finals-proof zone (below the round-by-round tips): each team's scoring against a set defence (x) and its defence
+// against a set offence (y), points per 100 of those possessions v the league average. Set possessions are those after
+// the opponent's made shot or final free throw, a dead-ball turnover, or a period start or jump ball - not after a
+// defensive rebound or a steal - as data/events.json classes every possession. NBL27 is worked out here from every game
+// whose play-by-play both teams' events reproduce (ok); every champion's and grand-final loser's regular season since
+// NBL16, and the zone they all finished in, come from data/setplay_hist.json (updater/setplay_hist.py: the same rules
+// on the NBL's official play-by-play as republished by nblR). Read when the Projected ladder is first shown.
+let SETZ,szW=0,szRT;
+const SZK=["make","dto","other"];
+const szIn=(Z,o,d)=>!!Z&&o>=Z.o&&d>=Z.d&&o+d>=Z.net;
+function szNow(){
+  const S={};let last=null,games=0;
+  for(const d of EVENTS){
+    if(!d.date||d.date<SEASON_START)continue;
+    const ts=Object.keys(d.teams||{});if(ts.length!==2)continue;
+    const [a,b]=ts,A=d.teams[a],B=d.teams[b];if(!A.ok||!B.ok||!A.poss||!B.poss)continue;
+    games++;if(!last||d.date>last)last=d.date;
+    for(const [t,T,O] of [[a,A,B],[b,B,A]]){
+      const s=S[t]||(S[t]={g:0,on:0,op:0,dn:0,dp:0});s.g++;
+      for(const k of SZK){s.on+=T.poss[k][0];s.op+=T.poss[k][1];s.dn+=O.poss[k][0];s.dp+=O.poss[k][1]}
+    }
+  }
+  let on=0,op=0;Object.values(S).forEach(s=>{on+=s.on;op+=s.op});
+  const lg=on?100*op/on:null;
+  return {lg,last,games,rows:Object.entries(S).filter(([,s])=>s.on&&s.dn).map(([t,s])=>({t,g:s.g,on:s.on,dn:s.dn,o:100*s.op/s.on-lg,d:lg-100*s.dp/s.dn}))};
+}
+function szStar(cx,cy,R){let p="";for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*0.45:R;p+=(i?"L":"M")+(cx+r*Math.cos(a)).toFixed(1)+","+(cy+r*Math.sin(a)).toFixed(1)}return p+"Z"}
+function szChart(W,N,Z,champs,rups){
+  const ph=W<560,m={l:ph?40:46,r:ph?8:14,t:10,b:ph?40:46};
+  const pw=W-m.l-m.r,ch=Math.round(ph?Math.min(440,Math.max(300,pw*1.05)):Math.min(600,Math.max(360,pw*0.56))),H=ch+m.t+m.b;
+  const all=[...N.rows,...champs,...rups];
+  const ext=(k,top)=>{const a=Math.min(-4,...all.map(r=>r[k]))-1.5,b=Math.max(4,...all.map(r=>r[k]))+1.5+top;return [Math.floor(a/2)*2,Math.ceil(b/2)*2]};
+  const [x0,x1]=ext("o",0),[y0,y1]=ext("d",Z?3:0);      // headroom above the data for the zone's label
+  const X=v=>m.l+(v-x0)/(x1-x0)*pw,Y=v=>m.t+(y1-v)/(y1-y0)*ch,f=v=>v.toFixed(1);
+  const lab=v=>(v>0?"+":"")+v,step=ph?4:2;
+  let g="";
+  if(Z){
+    const cx=v=>Math.max(x0,Math.min(x1,v)),cy=v=>Math.max(y0,Math.min(y1,v));
+    const pts=[[Z.o,y1],[Z.o,Math.max(Z.d,Z.net-Z.o)],[Math.max(Z.o,Z.net-Z.d),Z.d],[x1,Z.d],[x1,y1]];
+    g+=`<polygon class="sz-zone" points="${pts.map(([a,b])=>f(X(cx(a)))+","+f(Y(cy(b)))).join(" ")}"/>`;
+  }
+  for(let v=Math.ceil(x0/step)*step;v<=x1;v+=step)
+    g+=`<line class="${v===0?"sz-axis":"sz-grid"}" x1="${f(X(v))}" x2="${f(X(v))}" y1="${m.t}" y2="${m.t+ch}"/><text x="${f(X(v))}" y="${m.t+ch+15}" text-anchor="middle">${lab(v)}</text>`;
+  for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step)
+    g+=`<line class="${v===0?"sz-axis":"sz-grid"}" x1="${m.l}" x2="${m.l+pw}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text x="${m.l-6}" y="${f(Y(v)+3.5)}" text-anchor="end">${lab(v)}</text>`;
+  if(Z){
+    g+=`<text class="sz-zt" x="${f(X(x1)-8)}" y="${f(Y(y1)+(ph?22:28))}" text-anchor="end">FINALS-PROOF ZONE</text>`;
+    if(!ph)g+=`<text class="sz-zs" x="${f(X(x1)-8)}" y="${f(Y(y1)+45)}" text-anchor="end">★ champions · ○ grand-final losers</text>`;
+  }
+  const hist=r=>`${r.s.label} ${r.w}: ${disp(r.t)} · offence ${sgn(r.o)}, defence ${sgn(r.d)}`;
+  rups.forEach(r=>{g+=`<circle class="sz-ring" cx="${f(X(r.o))}" cy="${f(Y(r.d))}" r="${ph?5:6}"><title>${hist(r)}</title></circle>`});
+  champs.forEach(r=>{g+=`<path class="sz-star" d="${szStar(X(r.o),Y(r.d),ph?7:8.5)}"><title>${hist(r)}</title></path>`});
+  // the teams: each badge at its point, nudged apart where two would overlap (a line back to the true point)
+  const s=ph?26:34,P=N.rows.map(r=>({r,px:X(r.o),py:Y(r.d),x:X(r.o),y:Y(r.d)}));
+  for(let it=0;it<80;it++){let mv=false;
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dx=b.x-a.x,dy=b.y-a.y,need=s+3;
+      if(Math.abs(dx)<need&&Math.abs(dy)<need){const ox=need-Math.abs(dx),oy=need-Math.abs(dy);
+        if(oy<=ox){const h=(oy/2+0.5)*(dy>=0?1:-1);a.y-=h;b.y+=h}else{const h=(ox/2+0.5)*(dx>=0?1:-1);a.x-=h;b.x+=h}mv=true}}
+    P.forEach(p=>{p.x=Math.max(m.l+s/2,Math.min(m.l+pw-s/2,p.x));p.y=Math.max(m.t+s/2,Math.min(m.t+ch-s/2,p.y))});
+    if(!mv)break}
+  P.forEach(p=>{if(Math.hypot(p.x-p.px,p.y-p.py)>3)g+=`<line class="sz-lead" x1="${f(p.px)}" y1="${f(p.py)}" x2="${f(p.x)}" y2="${f(p.y)}"/><circle class="sz-dot" cx="${f(p.px)}" cy="${f(p.py)}" r="2.2"/>`});
+  P.forEach(p=>{const t=p.r.t,inz=szIn(Z,p.r.o,p.r.d),lg=LOGOS[t];
+    const tip=`${disp(t)}: offence ${sgn(p.r.o)}, defence ${sgn(p.r.d)} (${p.r.on} set possessions, ${p.r.dn} for opponents, ${p.r.g} games)${inz?" · in the zone":""}`;
+    g+=`<g class="sz-team${inz?" in":""}" transform="translate(${f(p.x-s/2)},${f(p.y-s/2)})"><title>${tip}</title><rect class="sz-tbox" width="${s}" height="${s}" rx="5" fill="${t==="New Zealand Breakers"?"#111":"#fff"}"/>${lg?`<image href="${lg}" x="3" y="3" width="${s-6}" height="${s-6}" preserveAspectRatio="xMidYMid meet"/>`:`<text class="ri" x="${s/2}" y="${s/2+3}" text-anchor="middle" style="fill:#0b1e3c">${TEAMS[t]?.c||""}</text>`}</g>`});
+  g+=`<text class="sz-al" x="${f(m.l+pw/2)}" y="${H-6}" text-anchor="middle">${ph?"Offence v a set defence":"Offence v a set defence · points per 100 v league average"}</text>`;
+  g+=`<text class="sz-al" transform="translate(${ph?10:12},${f(m.t+ch/2)}) rotate(-90)" text-anchor="middle">${ph?"Defence v a set offence · up = better":"Defence v a set offence · better is up"}</text>`;
+  const inz=N.rows.filter(r=>szIn(Z,r.o,r.d)).map(r=>disp(r.t));
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each NBL27 team's offence against a set defence and defence against a set offence, points per 100 possessions against the league average${Z?`, with every champion's and grand-final loser's regular season since NBL16 and the zone all the champions finished in. In the zone now: ${inz.join(", ")||"no team"}`:""}. The table below has the numbers.">${g}</svg>`;
+}
+function renderZone(){
+  const el=document.getElementById("setzone");if(!el)return;
+  if(SETZ===undefined){SETZ=null;jget("setplay_hist.json").then(d=>{SETZ=d&&d.seasons?d:false;if(!document.getElementById("view-ladder").hidden)renderZone()})}
+  const N=szNow();
+  if(!N.rows.length){el.innerHTML=`<div class="empty"><strong>No play-by-play yet</strong>The daily update adds it.</div>`;return}
+  const Z=SETZ?SETZ.zone:null,HS=SETZ?Object.values(SETZ.seasons):[];
+  const pick=(k,w)=>HS.filter(s=>s[k]&&s.teams[s[k]]).map(s=>({s,t:s[k],w,...s.teams[s[k]]}));
+  const champs=pick("champ","champion"),rups=pick("runnerUp","grand-final loser");
+  const W=Math.max(300,Math.round(el.clientWidth||900));szW=W;
+  const rows=[...N.rows].sort((a,b)=>(b.o+b.d)-(a.o+a.d)),inz=rows.filter(r=>szIn(Z,r.o,r.d));
+  const ruIn=rups.filter(r=>szIn(Z,r.o,r.d)).length,fs=v=>(v>0?"+":"")+v.toFixed(1);
+  const used=HS.reduce((a,s)=>a+s.games,0),tot=HS.reduce((a,s)=>a+s.of,0);
+  const med=[...rows.map(r=>r.on)].sort((a,b)=>a-b)[Math.floor(rows.length/2)]||0,se=med?Math.round(115/Math.sqrt(med)):null;
+  const tm=t=>`<td class="tm"><button data-team="${TEAMS[t]?.c}">${code(t)}<span class="nm">${disp(t)}</span></button></td>`;
+  el.innerHTML=`<p class="sz-lede">How each team scores against a set defence and defends a set offence, with the regular season of every NBL champion and grand-final loser since NBL16. Every champion finished inside the gold zone.</p>`
+    +`<div class="sz-chart">${szChart(W,N,Z,champs,rups)}</div>`
+    +`<div class="legend sz-legend">${Z?`<span><span class="z">★</span> Champions' regular seasons, NBL16–NBL26 (${champs.length})</span><span><span class="z">○</span> Grand-final losers (${ruIn} of ${rups.length} also in the zone)</span><span>In the zone now: <b>${inz.map(r=>disp(r.t)).join(", ")||"none"}</b></span>`:SETZ===null?"<span>Loading the champions…</span>":"<span>The champions' seasons couldn't be loaded</span>"}<span>Tap a team to open its sheet</span></div>`
+    +`<div class="panel scroll"><table class="sz"><thead><tr><th class="tm">Team</th><th title="Points per 100 own set possessions v league average">Offence</th><th title="League average minus opponents' points per 100 set possessions">Defence</th><th>Both</th><th>Set poss.</th><th>Opp. set poss.</th><th>Zone</th></tr></thead><tbody>${
+      rows.map(r=>`<tr>${tm(r.t)}<td>${sgn(r.o)}</td><td>${sgn(r.d)}</td><td>${sgn(r.o+r.d)}</td><td>${r.on}</td><td>${r.dn}</td><td class="${szIn(Z,r.o,r.d)?"in":""}">${Z?(szIn(Z,r.o,r.d)?"In":"–"):""}</td></tr>`).join("")}</tbody></table></div>`
+    +`<div class="notes fblock"><b>HOW IT'S WORKED OUT</b>`
+    +`<span>Set possessions: those that start after the opponent's made shot or made final free throw, a dead-ball turnover, or a period start or jump ball. Possessions after a defensive rebound or a steal are left out, even when a timeout follows.</span>`
+    +`<span>Offence = points per 100 of a team's own set possessions, minus the league average (NBL27 so far: ${N.lg.toFixed(1)}). Defence = the league average minus the points per 100 opponents score on theirs, so better is up.</span>`
+    +(Z?`<span>Stars and rings: every champion's and grand-final loser's whole regular season, NBL16 to NBL26, each against its own season's league average, from the NBL's official play-by-play as republished by nblR (${used.toLocaleString("en-AU")} of ${tot.toLocaleString("en-AU")} games; a game counts only when its play-by-play adds up to the final score).</span>`
+      +`<span>Gold zone: offence at least ${fs(Z.o)}, defence at least ${fs(Z.d)} and the two together at least ${fs(Z.net)}, the lowest of each among the ${champs.length} champions, so every one of them finished inside it.</span>`:"")
+    +`<span>NBL27 through ${dShort(N.last)}: ${N.games} games. Each team has ${Math.min(...rows.map(r=>r.on))} to ${Math.max(...rows.map(r=>r.on))} set possessions so far, so its figures can still move by about ${se??"–"} points per 100 either way.</span></div>`;
+  el.querySelectorAll("td.tm button").forEach(b=>b.onclick=()=>{current=b.dataset.team;show("team")});
+}
+addEventListener("resize",()=>{clearTimeout(szRT);szRT=setTimeout(()=>{const el=document.getElementById("setzone");if(el&&!document.getElementById("view-ladder").hidden&&Math.abs(Math.round(el.clientWidth||0)-szW)>8)renderZone()},200)});
 
 // ---- Matchup facts (data/matchups.json for games still to play, data/matchups_played.json for games played), written
 // by the daily update (matchups.py): how the model got the percentage, the key facts behind it, both teams' numbers.
