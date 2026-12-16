@@ -455,7 +455,7 @@ svg text.sz-zs{font:500 11px var(--body);fill:var(--big)}
 svg text.sz-al{font:600 11.5px var(--body);fill:var(--muted)}
 .sz-legend{margin:8px 0 14px}
 .sz-legend .z{color:var(--big)}
-table.sz td.in{color:var(--big);font-weight:700}
+
 .tiprec b{color:var(--ink);font-weight:700}
 .rchips{gap:0}
 .rchips .chip{min-width:38px;text-align:center;justify-content:center;border-radius:0;margin:0 -1px -1px 0;padding:8px 6px}
@@ -2898,7 +2898,7 @@ function szChart(W,N,Z,champs,rups){
   g+=`<text class="sz-al" x="${f(m.l+pw/2)}" y="${H-6}" text-anchor="middle">${ph?"Offence v a set defence":"Offence v a set defence · points per 100 v league average"}</text>`;
   g+=`<text class="sz-al" transform="translate(${ph?10:12},${f(m.t+ch/2)}) rotate(-90)" text-anchor="middle">${ph?"Defence v a set offence · up = better":"Defence v a set offence · better is up"}</text>`;
   const inz=N.rows.filter(r=>szIn(Z,r.o,r.d)).map(r=>disp(r.t));
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each NBL27 team's offence against a set defence and defence against a set offence, points per 100 possessions against the league average${Z?`, with every champion's and grand-final loser's regular season since NBL16 and the zone all the champions finished in. In the zone now: ${inz.join(", ")||"no team"}`:""}. The table below has the numbers.">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Each NBL27 team's offence against a set defence and defence against a set offence, points per 100 possessions against the league average${Z?`, with every champion's and grand-final loser's regular season since NBL16 and the zone all the champions finished in. In the zone now: ${inz.join(", ")||"no team"}`:""}.">${g}</svg>`;
 }
 function renderZone(){
   const el=document.getElementById("setzone");if(!el)return;
@@ -2913,19 +2913,15 @@ function renderZone(){
   const ruIn=rups.filter(r=>szIn(Z,r.o,r.d)).length,fs=v=>(v>0?"+":"")+v.toFixed(1);
   const used=HS.reduce((a,s)=>a+s.games,0),tot=HS.reduce((a,s)=>a+s.of,0);
   const med=[...rows.map(r=>r.on)].sort((a,b)=>a-b)[Math.floor(rows.length/2)]||0,se=med?Math.round(115/Math.sqrt(med)):null;
-  const tm=t=>`<td class="tm"><button data-team="${TEAMS[t]?.c}">${code(t)}<span class="nm">${disp(t)}</span></button></td>`;
   el.innerHTML=`<p class="sz-lede">How each team scores against a set defence and defends a set offence, with the regular season of every NBL champion and grand-final loser since NBL16. Every champion finished inside the gold zone.</p>`
     +`<div class="sz-chart">${szChart(W,N,Z,champs,rups)}</div>`
-    +`<div class="legend sz-legend">${Z?`<span><span class="z">★</span> Champions' regular seasons, NBL16–NBL26 (${champs.length})</span><span><span class="z">○</span> Grand-final losers (${ruIn} of ${rups.length} also in the zone)</span><span>In the zone now: <b>${inz.map(r=>disp(r.t)).join(", ")||"none"}</b></span>`:SETZ===null?"<span>Loading the champions…</span>":"<span>The champions' seasons couldn't be loaded</span>"}<span>Tap a team to open its sheet</span></div>`
-    +`<div class="panel scroll"><table class="sz"><thead><tr><th class="tm">Team</th><th title="Points per 100 own set possessions v league average">Offence</th><th title="League average minus opponents' points per 100 set possessions">Defence</th><th>Both</th><th>Set poss.</th><th>Opp. set poss.</th><th>Zone</th></tr></thead><tbody>${
-      rows.map(r=>`<tr>${tm(r.t)}<td>${sgn(r.o)}</td><td>${sgn(r.d)}</td><td>${sgn(r.o+r.d)}</td><td>${r.on}</td><td>${r.dn}</td><td class="${szIn(Z,r.o,r.d)?"in":""}">${Z?(szIn(Z,r.o,r.d)?"In":"–"):""}</td></tr>`).join("")}</tbody></table></div>`
+    +`<div class="legend sz-legend">${Z?`<span><span class="z">★</span> Champions' regular seasons, NBL16–NBL26 (${champs.length})</span><span><span class="z">○</span> Grand-final losers (${ruIn} of ${rups.length} also in the zone)</span><span>In the zone now: <b>${inz.map(r=>disp(r.t)).join(", ")||"none"}</b></span>`:SETZ===null?"<span>Loading the champions…</span>":"<span>The champions' seasons couldn't be loaded</span>"}</div>`
     +`<div class="notes fblock"><b>HOW IT'S WORKED OUT</b>`
     +`<span>Set possessions: those that start after the opponent's made shot or made final free throw, a dead-ball turnover, or a period start or jump ball. Possessions after a defensive rebound or a steal are left out, even when a timeout follows.</span>`
     +`<span>Offence = points per 100 of a team's own set possessions, minus the league average (NBL27 so far: ${N.lg.toFixed(1)}). Defence = the league average minus the points per 100 opponents score on theirs, so better is up.</span>`
     +(Z?`<span>Stars and rings: every champion's and grand-final loser's whole regular season, NBL16 to NBL26, each against its own season's league average, from the NBL's official play-by-play as republished by nblR (${used.toLocaleString("en-AU")} of ${tot.toLocaleString("en-AU")} games; a game counts only when its play-by-play adds up to the final score).</span>`
       +`<span>Gold zone: offence at least ${fs(Z.o)}, defence at least ${fs(Z.d)} and the two together at least ${fs(Z.net)}, the lowest of each among the ${champs.length} champions, so every one of them finished inside it.</span>`:"")
     +`<span>NBL27 through ${dShort(N.last)}: ${N.games} games. Each team has ${Math.min(...rows.map(r=>r.on))} to ${Math.max(...rows.map(r=>r.on))} set possessions so far, so its figures can still move by about ${se??"–"} points per 100 either way.</span></div>`;
-  el.querySelectorAll("td.tm button").forEach(b=>b.onclick=()=>{current=b.dataset.team;show("team")});
 }
 addEventListener("resize",()=>{clearTimeout(szRT);szRT=setTimeout(()=>{const el=document.getElementById("setzone");if(el&&!document.getElementById("view-ladder").hidden&&Math.abs(Math.round(el.clientWidth||0)-szW)>8)renderZone()},200)});
 
