@@ -1,5 +1,6 @@
 {
- "_about": "Borac's rosters as the ABA League's team pages list them (aba-liga.com/team/43/<season>/1/0/borac, read in a browser on 18 Dec 2026): full names for the box scores' 'Surname I.' (lineups_aba.py).",
+ "_about": "Borac's rosters as the league's team pages list them (aba-liga.com/team/43/<season>/1/0/borac; 19 = the ABA League 2's 2019-20, druga.aba-liga.com/team/43/19/2/0/borac; read in a browser on 18 Dec 2026): full names for the box scores' 'Surname I.' (lineups_aba.py).",
+ "19": ["Adi Alikadić", "Boško Bumbić", "Ivan Gavrilović", "Bryce Jones", "Stevan Karapandžić", "Nikola Kočović", "Srđan Krsmanović", "Đorđe Majstorović", "Dušan Miletić", "Nenad Nerandžić", "Bogdan Petrović", "Matija Popović", "Svetozar Popović", "Aleksa Sušić", "Nemanja Todorović", "Uroš Čarapić", "Radovan Đoković"],
  "20": ["Ivan Gavrilović", "Bryce Jones", "Stevan Karapandžić", "Nikola Kočović", "Dušan Miletić", "Nenad Nerandžić", "Aleksa Novaković", "Duda Sanadze", "Anthony Smith", "Derryck Thornton", "Nemanja Todorović", "Uroš Čarapić", "Radovan Đoković"],
  "21": ["Hunter Jelaun Hale", "Stefan Janković", "Sava Lešić", "Lautaro Tomas Lopez", "Ivan Marinković", "Aleksa Novaković", "Marko Pecarski", "Duda Sanadze", "Nemanja Todorović", "Bojan Tomašević", "Đorđe Ćurčić M.", "Đorđe Ćurčić V.", "Uroš Čarapić", "Ilija Đoković", "Radovan Đoković"]
 }

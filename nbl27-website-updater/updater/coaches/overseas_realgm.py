@@ -192,7 +192,8 @@ def main():
     data["_about"] = ("Every team's season totals (own and opponents') for the overseas league-seasons the NBL27 head coaches "
                       "coached in full, for the Head coaches drop-down (build.py computes ratings, four factors, ranks and "
                       "league averages from them with the page's formulas). G League 2018-19 and 2025-26: overseas_espn.py, ESPN box "
-                      "scores, regular season. Other league-seasons: overseas_realgm.py, RealGM totals copied into "
+                      "scores, regular season. ABA League 2 2019-20: overseas_aba.py, the league's own box scores (a regular season "
+                      "only). Other league-seasons: overseas_realgm.py, RealGM totals copied into "
                       "coaches/realgm/ - every league game, playoffs included ('allGames'), for the international leagues; "
                       "the regular season for the G League / D-League. Each entry names its source.")
     json.dump(data, open(OUT, "w", encoding="utf-8"), indent=1, ensure_ascii=False)

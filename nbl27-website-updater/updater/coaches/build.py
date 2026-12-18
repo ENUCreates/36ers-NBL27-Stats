@@ -176,9 +176,15 @@ def overseas_seasons(c, overseas, rep, bad):
     with the playoffs in ('allGames', where some club must have played exactly that many: one that missed the playoffs).
     Every other club too: a club that left the league during the season ('partial') is in the league average but not
     ranked, and the source's totals may lack a few games (other clubs short of the regular season, at most 1% of the
-    league's games, never his club's) - named in the notes."""
+    league's games, never his club's) - named in the notes; games never played ('unplayed': club -> games, e.g. a season
+    stopped early) aren't missing. A club in two leagues in one season (his drop-down shows both) gets the league in its
+    key ('key': "2019-20|Borac Čačak|ABA League 2"), the career table's order (seq) within the season."""
     rows = []
+    both = defaultdict(int)
     for r in c.get("career") or []:
+        if r.get("stats"):
+            both[(r["season"], r["club"])] += 1
+    for r in sorted(c.get("career") or [], key=lambda r: (r["season"], r.get("seq", 0)), reverse=True):
         if not r.get("stats"):
             continue
         tag = f"{c['name']} {r['season']} {r['club']} ({r['lg']})"
@@ -190,7 +196,7 @@ def overseas_seasons(c, overseas, rep, bad):
         L, T = L[0], L[0]["teams"]
         t, rs = T[r["stats"]], r["w"] + r["l"] - r.get("ff", 0)     # the regular-season games actually played
         full = {n: x for n, x in T.items() if not x.get("partial")}
-        short = {n: x["games"] for n, x in full.items() if x["games"] < rs}
+        short = {n: x["games"] for n, x in full.items() if x["games"] < rs - (L.get("unplayed") or {}).get(n, 0)}
         if "w" in t:
             if (t["w"], t["l"]) != (r["w"], r["l"]):
                 bad.append(f"{tag}: curated {r['w']}-{r['l']}, the league data {t['w']}-{t['l']}"); continue
@@ -226,6 +232,8 @@ def overseas_seasons(c, overseas, rep, bad):
                "gp": t["gp"], "n": len(full), "m": rnd(m),
                "rk": {k: rank(k, m[k], [met[n][k] for n in full if n != r["stats"]]) for k in BETTER},
                "lg": rnd(metrics(allt)), "src": L["source"], "notes": notes}
+        if both[(r["season"], r["club"])] > 1:
+            row["key"] = f"{r['season']}|{r['club']}|{L['short']}"
         if L.get("allGames"):
             row["allGames"], row["rsGames"] = 1, rs
         rows.append(row)

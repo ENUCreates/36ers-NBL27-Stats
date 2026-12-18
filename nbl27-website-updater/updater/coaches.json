@@ -306,6 +306,65 @@
     {
      "season": "2019-20",
      "team": "Borac Čačak",
+     "league": "ABA League 2",
+     "games": 22,
+     "w": 20,
+     "l": 2,
+     "gp": 22,
+     "n": 12,
+     "m": {
+      "pace": 76.61,
+      "ortg": 114.64,
+      "drtg": 95.65,
+      "net": 18.99,
+      "efg": 0.5647,
+      "tov": 0.1322,
+      "orb": 0.2264,
+      "ftr": 0.3909,
+      "oefg": 0.4944,
+      "otov": 0.1912,
+      "drb": 0.7298,
+      "oftr": 0.2887
+     },
+     "rk": {
+      "pace": 3,
+      "ortg": 1,
+      "drtg": 1,
+      "net": 1,
+      "efg": 2,
+      "tov": 1,
+      "orb": 11,
+      "ftr": 1,
+      "oefg": 1,
+      "otov": 2,
+      "drb": 5,
+      "oftr": 2
+     },
+     "lg": {
+      "pace": 75.41,
+      "ortg": 104.83,
+      "drtg": 104.83,
+      "net": 0.0,
+      "efg": 0.5318,
+      "tov": 0.1717,
+      "orb": 0.2746,
+      "ftr": 0.3223,
+      "oefg": 0.5318,
+      "otov": 0.1717,
+      "drb": 0.7254,
+      "oftr": 0.3223
+     },
+     "src": "ABA League 2 box scores",
+     "notes": [
+      "ABA League 2 2019-20: the league's official box scores, all 131 games",
+      "pace per 40 minutes",
+      "Rogaška v Helios Suns was never played: the season was stopped in March 2020 (COVID-19)"
+     ],
+     "key": "2019-20|Borac Čačak|ABA League 2"
+    },
+    {
+     "season": "2019-20",
+     "team": "Borac Čačak",
      "league": "KLS",
      "games": 26,
      "w": 23,
@@ -359,6 +418,7 @@
       "KLS 2019-20: RealGM season totals",
       "pace per 40 minutes"
      ],
+     "key": "2019-20|Borac Čačak|KLS",
      "allGames": 1,
      "rsGames": 26
     }
@@ -442,6 +502,7 @@
      "seq": 1,
      "res": "Season cancelled (COVID-19)",
      "note": "no champion named; promoted to the ABA League on a wild card; Eurobasket.com ABA League 2 Coach of the Year",
+     "stats": "Borac",
      "s": [
       3,
       4,

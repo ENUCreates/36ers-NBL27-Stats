@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Lineups for the Head coaches tab's ABA League seasons - Marko Marinovic's Borac Čačak 2020-21 and 2021-22 - into
+"""Lineups for the Head coaches tab's ABA League seasons - Marko Marinovic's Borac Čačak 2020-21 and 2021-22, and
+2019-20 in the ABA League 2 - into
 data/coachlineups.json next to the other leagues' (lineups_hist.py, lineups_gleague.py, lineups_bleague.py,
 lineups_bbl.py, lineups_lnb.py); each script replaces only its own seasons.
 
@@ -11,7 +12,9 @@ pages were read in a browser (18 Dec 2026) and saved as coaches/aba/borac.json.g
 club's roster pages, aba/borac_rosters.json): per game url, season (20 =
 2020-21, 21 = 2021-22), when (the page's date, time and venue line), box = the box-score tables as shown (home
 players, both teams' totals, away players; ' *' after a name marks a starter), pbp = per period the rows as shown,
-latest first: [home text, clock, score, away text].
+latest first: [home text, clock, score, away text]. The ABA League 2's 2019-20 games (druga.aba-liga.com/match/<number>/
+19/2/..., same pages) are in aba/aba2_2019-20.json.gz - the whole league's, for overseas_aba.py; Borac's with their
+play-by-play - and that season's roster in borac_rosters.json under 19.
 
 Who is on the floor: the box score's starters, then every substitution in the play-by-play ("substitution (in)" /
 "substitution (out)"), which also records the changes made between periods. The 2021-22 box scores mark only four of
@@ -38,14 +41,17 @@ import collections, datetime, gzip, itertools, json, os, re, sys, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 K = ("pts", "fga", "fgm", "tpa", "tpm", "fta", "ftm", "oreb", "dreb", "tov")
-LEAGUE, SRC = "ABA League", "ABA League play-by-play"
 CLUB, COACH = "Borac Čačak", "marko-marinovic"
-SEASONS = {20: "2020-21", 21: "2021-22"}
+# file, the site's season number, season, league, the drop-down's key (the club's season; with the league when it
+# played in two that season - build.py's 'key')
+RUNS = [("borac.json.gz", 20, "2020-21", "ABA League", "2020-21|Borac Čačak"),
+        ("borac.json.gz", 21, "2021-22", "ABA League", "2021-22|Borac Čačak"),
+        ("aba2_2019-20.json.gz", 19, "2019-20", "ABA League 2", "2019-20|Borac Čačak|ABA League 2")]
 NOTE = ("the league's own play-by-play (aba-liga.com match pages), which records every substitution, checked game by "
         "game against its official box scores (both teams' points and each of the club's players' minutes and +/-). "
         "Regular season only")
 # the drop-down's other Borac season: no play-by-play was found for the Serbian League's 2019-20 games
-NONE = {"2019-20|Borac Čačak": "no play-by-play was found for the Serbian League's 2019-20 games"}
+NONE = {"2019-20|Borac Čačak|KLS": "no play-by-play was found for the Serbian League's 2019-20 games"}
 ACT = re.compile(r"^(?:(\d+)\s+)?(.*?)\s*\b(missed|made|rebound|assist|steal|turnover|foul|block|substitution|"
                  r"in starting lineup|jumpball)\b(.*)$")
 SHOT = re.compile(r"^(made|missed) ([23]) points\b")
@@ -286,8 +292,12 @@ def main(root):
     espn = {nk(b["name"]): str(b["id"]) for b in bios if b.get("id")}
     fp = os.path.join(root, "data", "coachlineups.json")
     D = json.load(open(fp))
-    raw = json.load(gzip.open(os.path.join(HERE, "aba", "borac.json.gz"), "rt"))
-    for sz, season in SEASONS.items():
+    # this script's seasons are all of his: replace them all (a key that changed goes)
+    D["seasons"] = {k: v for k, v in D["seasons"].items() if v.get("coach") != COACH}
+    for file, sz, season, league, dkey in RUNS:
+        raw = json.load(gzip.open(os.path.join(HERE, "aba", file), "rt", encoding="utf-8"))
+        if isinstance(raw, dict):      # the whole league's games: Borac's
+            raw = [g for g in raw["games"] if g.get("pbp") is not None and any("borac" in (r[0] or "").lower() for r in g["box"][1][2:])]
         L = sorted((g for g in raw if g["season"] == sz), key=lambda g: (when(g), g["url"]))
         games, tot, byname, notplayed = [], {}, {}, 0
         full = full_names(sz)
@@ -320,11 +330,11 @@ def main(root):
         players = [[byname[p], espn.get(p), None] for p in ids]
         units = [[sorted(ix[p] for p in five), float(sec), [fo[k] for k in K], [ag[k] for k in K], gl]
                  for five, (sec, fo, ag, gl) in sorted(tot.items(), key=lambda kv: -kv[1][0]) if sec > 0 or any(fo.values()) or any(ag.values())]
-        D["seasons"][f"{season}|{CLUB}"] = {"coach": COACH, "league": LEAGUE, "src": SRC, "note": NOTE, "games": games, "players": players, "units": units}
+        D["seasons"][dkey] = {"coach": COACH, "league": league, "src": f"{league} play-by-play", "note": NOTE, "games": games, "players": players, "units": units}
         used = sum(1 for x in games if x["ok"])
         fo = {k: sum(u[2][i] for u in units) for i, k in enumerate(K)}
         ag = {k: sum(u[3][i] for u in units) for i, k in enumerate(K)}
-        print(f"{season} {CLUB}: {used} of {len(games)} games used ({notplayed} not played), {len(units)} fives, {len(players)} players, "
+        print(f"{season} {CLUB} ({league}): {used} of {len(games)} games used ({notplayed} not played), {len(units)} fives, {len(players)} players, "
               f"{sum(u[1] for u in units) / 60:.0f} min; for {fo['pts']} pts {fo['fgm']}/{fo['fga']} FG {fo['tpm']}/{fo['tpa']} 3P "
               f"{fo['ftm']}/{fo['fta']} FT {fo['oreb']}+{fo['dreb']} reb {fo['tov']} tov; against {ag['pts']} pts {ag['fgm']}/{ag['fga']} FG "
               f"{ag['oreb']}+{ag['dreb']} reb {ag['tov']} tov")
