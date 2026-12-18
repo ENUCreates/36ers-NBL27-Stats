@@ -8,10 +8,11 @@
 "data/coachheads/john-rillie.webp": "51aa38246ffedcfe61066214613cd5ff82fd34162cba63a65abd8a252e7c9687",
 "data/coachheads/josh-king.webp": "9f1f083fccd21f03b7ecdaf38ad0b6ee8b290f3694e7f85aaf99cf22ce86dd16",
 "data/coachheads/justin-tatum.webp": "dc24482c100e80cfe59b0da37fb1fdef1301059807b688c4af0a57906c6a040c",
+"data/coachheads/marko-marinovic.webp": "8230eabfeefeba5cc28c959d2a81883272ee174990180c204f7fa732142fc612",
 "data/coachheads/scott-roth.webp": "5a48f6e9a50ccea4853b46a4ca0de0459c593a4efa693d0f74e517b9ec5e20df",
 "data/coachheads/trevor-gleeson.webp": "8f80c737f1006bd676c3776e5415a0212019c1ce633b72e666737bd669abb0d6",
 "data/coachheads/will-weaver.webp": "42d179c9a6008cbcb7738cda2116687ca3798d0b0edeee1658c0a15b524d5d20",
-"data/coachlineups.json": "9ef1cf385cf990e030baac3d9d768e111b400f71e2a385e5ebb094d0f03ffe8f",
+"data/coachlineups.json": "0cba2fdda62a884032913b6cc61c7e8174db741863d1469b61211e1637e2e8fb",
 "data/coachphotos/0000997448fd4f63642e9add1fa865f5.webp": "61a2360df7522f5f017981267309bfaf77b1eed140f05da2ae64125872a742b1",
 "data/coachphotos/0080e87aad9a46b1972a4b8ca84fcca9.webp": "eecf6a7a019c92bb8eef493e3dcae41e8e7c7be654762a0863efecef3ab08d4c",
 "data/coachphotos/016ed2928cbd7bd4d5d50ee59b183d6d.webp": "d932b4869f43caa2da987fc5449ab99e7e301346b4d673bf3fbe45eb4fb58f5e",
@@ -448,5 +449,5 @@
 "data/players.json": "fe8b8ae07914dadc29915676922a97c12d0f61212fc23e07b844932cc0f74e87",
 "data/pshots.json": "a4b9b96d9a6f40f407803d34ff0aff86c6a095c0164ae24eeeef5b3c006f5bd6",
 "data/shots.json": "ff7f425a06bfe551967720bb9dfefac1612d05bec22bce48a4a7e8ebba598279",
-"page": "c5174a5d94bd604986d233838cdac42257e1bb463fc3a6c7691a5c32c8e76027"
+"page": "95d6219d3d72de7525c67f03f03d9ac4fc0a6ef38ff79d0616a207562d412a2f"
 }

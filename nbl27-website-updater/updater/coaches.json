@@ -9,15 +9,85 @@
    "id": "marko-marinovic",
    "name": "Marko Marinovic",
    "team": "Adelaide 36ers",
-   "note": "Adelaide's senior assistant since July 2024, named interim head coach for the rest of NBL27 when Trevor Gleeson was sacked on 14 Dec 2026; he had already coached the 16 Oct game at Tasmania as caretaker while Gleeson was on family leave. Before Adelaide he was head coach of his hometown club, Borac Čačak, from June 2019 to November 2022, and an assistant to Svetislav Pešić with Serbia",
+   "note": "Named interim head coach for the rest of NBL27 when Trevor Gleeson was sacked on 14 Dec 2026, after two and a half seasons as Adelaide's senior assistant. He had already coached the 16 Oct game at Tasmania as caretaker, while Gleeson was on family leave",
    "role": "Interim head coach",
    "bio": {
     "born": "1983-03-15",
-    "birthplace": "Čačak, Serbia (then Yugoslavia)",
+    "birthplace": "Čačak, Serbia",
     "nationality": "Serbian",
     "cc": "RS",
     "height": "1.83 m",
     "pos": "Point guard",
+    "coaching": [
+     {
+      "yrs": "2026–",
+      "club": "Adelaide 36ers",
+      "cc": "AU",
+      "what": "Interim head coach"
+     },
+     {
+      "yrs": "2025",
+      "club": "Serbia U20",
+      "cc": "RS",
+      "what": "Head coach · 4th at the U20 EuroBasket"
+     },
+     {
+      "yrs": "2024–26",
+      "club": "Adelaide 36ers",
+      "cc": "AU",
+      "what": "Senior assistant"
+     },
+     {
+      "yrs": "2023–24",
+      "club": "Čačak 94",
+      "cc": "RS",
+      "what": "Assistant"
+     },
+     {
+      "yrs": "2021–25",
+      "club": "Serbia",
+      "cc": "RS",
+      "what": "Assistant to Svetislav Pešić · World Cup silver 2023, Olympic bronze 2024"
+     },
+     {
+      "yrs": "2019–22",
+      "club": "Borac Čačak",
+      "cc": "RS",
+      "what": "Head coach"
+     }
+    ],
+    "honours": [
+     {
+      "yrs": "2010",
+      "what": "EuroCup champion",
+      "club": "Valencia"
+     },
+     {
+      "yrs": "2007",
+      "what": "FIBA EuroCup champion",
+      "club": "Girona"
+     },
+     {
+      "yrs": "2006",
+      "what": "Played at the FIBA World Championship",
+      "club": "Serbia"
+     },
+     {
+      "yrs": "2006",
+      "what": "Adriatic League champion",
+      "club": "FMP Železnik"
+     },
+     {
+      "yrs": "2005",
+      "what": "Serbian Cup winner",
+      "club": "FMP Železnik"
+     },
+     {
+      "yrs": "2003",
+      "what": "World University Games gold",
+      "club": "Serbia and Montenegro"
+     }
+    ],
     "playing": [
      {
       "yrs": "2000–04",
@@ -94,19 +164,6 @@
       "club": "Borac Čačak",
       "cc": "RS"
      }
-    ],
-    "honours": [
-     "EuroCup 2010 (Valencia)",
-     "FIBA EuroCup 2007 (Girona)",
-     "Adriatic League 2006 (FMP)",
-     "Serbian Cup 2005 (FMP)",
-     "World University Games gold 2003 (Serbia and Montenegro)",
-     "2006 World Championship (Serbia)"
-    ],
-    "assistant": [
-     "Adelaide 36ers senior assistant from July 2024 (NBL25 to NBL27)",
-     "Čačak 94 assistant (2023-24)",
-     "Serbia assistant to Svetislav Pešić from November 2021"
     ],
     "src": [
      "https://en.wikipedia.org/wiki/Marko_Marinovi%C4%87",

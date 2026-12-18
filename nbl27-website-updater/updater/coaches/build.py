@@ -284,7 +284,8 @@ def career_rows(c, out, rep, bad):
                f"{len(out['national'])} national-team jobs, {len(urls)} sources")
 
 
-BIO_KEYS = {"born", "birthplace", "nationality", "cc", "height", "pos", "playing", "honours", "assistant", "src"}
+BIO_KEYS = {"born", "birthplace", "nationality", "cc", "height", "pos", "coaching", "honours", "playing", "src"}
+BIO_LISTS = {"playing": {"yrs", "club", "cc"}, "honours": {"yrs", "what", "club"}, "coaching": {"yrs", "club", "cc", "what"}}
 
 
 def nbl27_coach(cs, date):
@@ -312,8 +313,8 @@ def nbl27_split(cur, root, rep, bad):
     for c in cur["coaches"]:
         by[c["team"]].append(c)
         b = c.get("bio")
-        if b is not None and (set(b) - BIO_KEYS or any(set(x) - {"yrs", "club", "cc"} for x in b.get("playing", []))):
-            bad.append(f"{c['name']}: unexpected keys in 'bio'")
+        if b is not None and (set(b) - BIO_KEYS or any(set(x) != keys for k, keys in BIO_LISTS.items() for x in b.get(k, []))):
+            bad.append(f"{c['name']}: unexpected or missing keys in 'bio'")
     try:
         G = json.load(open(os.path.join(root, "data", "games.json"), encoding="utf-8"))
     except Exception as e:

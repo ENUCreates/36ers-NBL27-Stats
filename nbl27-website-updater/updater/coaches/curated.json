@@ -1,5 +1,5 @@
 {
- "_about": "NBL27 head coaches and the NBL seasons they were head coach in since 2015-16, the first season of the official NBL box scores (nblR). 'stints': one per season and club; 'from' = the date he took over mid-season (games from that date on are his). 'record' and 'titles': his whole NBL head-coaching career (finals included) from Wikipedia's NBL All-Time Coaching Records, to the end of 2025-26. Each coach lists the sources read (25-26 Oct 2026). Used by coaches/build.py; update it when a club changes coach. 'career': every head-coaching job he has held, club by club and season by season in any league (oldest first); w/l = his own regular-season record where the source gives it for his games, team = the club's record when his own isn't known (part seasons, shared roles), pos/of/grp = the club's regular-season place, res = playoffs; src = the pages read (26 Oct 2026). NBL seasons from 2015-16 are checked against the official results by build.py. 'national': national-team jobs; 'side' marks an off-season job held alongside an NBL one; 'stats' = the club's name in overseas_teams.json, for a full overseas season that also goes in the drop-down. 'nbl27' (a club with more than one NBL27 head coach): the dates each coach had the job ('from' / 'to', inclusive), the games he missed ('missed') and the games he coached as a stand-in outside his dates ('extra'), each with 'why' - every NBL27 game of the club must belong to exactly one coach (build.py checks it against data/games.json); the page uses it for the Head coaches switch and the Overall / Gleeson Era / Marinovic Era switches. 'role': the label on his card when it isn't plain 'Head coach'. 'bio': his own details (born, nationality, playing career, honours, assistant jobs) with the pages read. 'ff' on a career row: results in his W-L that were awarded by forfeit (no game, so no box score). Marko Marinovic added 18 Dec 2026.",
+ "_about": "NBL27 head coaches and the NBL seasons they were head coach in since 2015-16, the first season of the official NBL box scores (nblR). 'stints': one per season and club; 'from' = the date he took over mid-season (games from that date on are his). 'record' and 'titles': his whole NBL head-coaching career (finals included) from Wikipedia's NBL All-Time Coaching Records, to the end of 2025-26. Each coach lists the sources read (25-26 Oct 2026). Used by coaches/build.py; update it when a club changes coach. 'career': every head-coaching job he has held, club by club and season by season in any league (oldest first); w/l = his own regular-season record where the source gives it for his games, team = the club's record when his own isn't known (part seasons, shared roles), pos/of/grp = the club's regular-season place, res = playoffs; src = the pages read (26 Oct 2026). NBL seasons from 2015-16 are checked against the official results by build.py. 'national': national-team jobs; 'side' marks an off-season job held alongside an NBL one; 'stats' = the club's name in overseas_teams.json, for a full overseas season that also goes in the drop-down. 'nbl27' (a club with more than one NBL27 head coach): the dates each coach had the job ('from' / 'to', inclusive), the games he missed ('missed') and the games he coached as a stand-in outside his dates ('extra'), each with 'why' - every NBL27 game of the club must belong to exactly one coach (build.py checks it against data/games.json); the page uses it for the Head coaches switch and the Overall / Gleeson Era / Marinovic Era switches. 'role': the label on his card when it isn't plain 'Head coach'. 'bio': his own details (born, birthplace, nationality, playing position) and three lists for his card - 'coaching' (every coaching job, newest first), 'honours' and 'playing' (clubs, oldest first) - with the pages read ('src', kept for the record, not shown). 'ff' on a career row: results in his W-L that were awarded by forfeit (no game, so no box score). Marko Marinovic added 18 Dec 2026.",
  "recordSource": {
   "name": "Wikipedia, NBL All-Time Coaching Records (to the end of 2025-26)",
   "url": "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
@@ -11,7 +11,7 @@
    "team": "Adelaide 36ers",
    "role": "Interim head coach",
    "stints": [],
-   "note": "Adelaide's senior assistant since July 2024, named interim head coach for the rest of NBL27 when Trevor Gleeson was sacked on 14 Dec 2026; he had already coached the 16 Oct game at Tasmania as caretaker while Gleeson was on family leave. Before Adelaide he was head coach of his hometown club, Borac Čačak, from June 2019 to November 2022, and an assistant to Svetislav Pešić with Serbia",
+   "note": "Named interim head coach for the rest of NBL27 when Trevor Gleeson was sacked on 14 Dec 2026, after two and a half seasons as Adelaide's senior assistant. He had already coached the 16 Oct game at Tasmania as caretaker, while Gleeson was on family leave",
    "nbl27": {
     "from": "2026-12-14",
     "extra": [
@@ -23,11 +23,81 @@
    },
    "bio": {
     "born": "1983-03-15",
-    "birthplace": "Čačak, Serbia (then Yugoslavia)",
+    "birthplace": "Čačak, Serbia",
     "nationality": "Serbian",
     "cc": "RS",
     "height": "1.83 m",
     "pos": "Point guard",
+    "coaching": [
+     {
+      "yrs": "2026–",
+      "club": "Adelaide 36ers",
+      "cc": "AU",
+      "what": "Interim head coach"
+     },
+     {
+      "yrs": "2025",
+      "club": "Serbia U20",
+      "cc": "RS",
+      "what": "Head coach · 4th at the U20 EuroBasket"
+     },
+     {
+      "yrs": "2024–26",
+      "club": "Adelaide 36ers",
+      "cc": "AU",
+      "what": "Senior assistant"
+     },
+     {
+      "yrs": "2023–24",
+      "club": "Čačak 94",
+      "cc": "RS",
+      "what": "Assistant"
+     },
+     {
+      "yrs": "2021–25",
+      "club": "Serbia",
+      "cc": "RS",
+      "what": "Assistant to Svetislav Pešić · World Cup silver 2023, Olympic bronze 2024"
+     },
+     {
+      "yrs": "2019–22",
+      "club": "Borac Čačak",
+      "cc": "RS",
+      "what": "Head coach"
+     }
+    ],
+    "honours": [
+     {
+      "yrs": "2010",
+      "what": "EuroCup champion",
+      "club": "Valencia"
+     },
+     {
+      "yrs": "2007",
+      "what": "FIBA EuroCup champion",
+      "club": "Girona"
+     },
+     {
+      "yrs": "2006",
+      "what": "Played at the FIBA World Championship",
+      "club": "Serbia"
+     },
+     {
+      "yrs": "2006",
+      "what": "Adriatic League champion",
+      "club": "FMP Železnik"
+     },
+     {
+      "yrs": "2005",
+      "what": "Serbian Cup winner",
+      "club": "FMP Železnik"
+     },
+     {
+      "yrs": "2003",
+      "what": "World University Games gold",
+      "club": "Serbia and Montenegro"
+     }
+    ],
     "playing": [
      {
       "yrs": "2000–04",
@@ -104,19 +174,6 @@
       "club": "Borac Čačak",
       "cc": "RS"
      }
-    ],
-    "honours": [
-     "EuroCup 2010 (Valencia)",
-     "FIBA EuroCup 2007 (Girona)",
-     "Adriatic League 2006 (FMP)",
-     "Serbian Cup 2005 (FMP)",
-     "World University Games gold 2003 (Serbia and Montenegro)",
-     "2006 World Championship (Serbia)"
-    ],
-    "assistant": [
-     "Adelaide 36ers senior assistant from July 2024 (NBL25 to NBL27)",
-     "Čačak 94 assistant (2023-24)",
-     "Serbia assistant to Svetislav Pešić from November 2021"
     ],
     "src": [
      "https://en.wikipedia.org/wiki/Marko_Marinovi%C4%87",
