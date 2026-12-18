@@ -1,10 +1,459 @@
 {
- "_about": "Head coaches tab data, built once by updater/coaches/build.py from coaches/curated.json and the official NBL box scores (nblR files): each NBL27 head coach's NBL head-coaching seasons since 2015-16 - regular-season games he coached, his team's ratings and four factors in those games, their rank among that season's teams (1 = best; pace: 1 = fastest) and the league average - and his whole head-coaching career in every league ('career', newest first, with the pages read in 'csrc'; NBL rows from 2015-16 checked against the official results) and national-team jobs; 'seasons' also carries his full seasons in other leagues ('league'), from every team's totals in coaches/overseas_teams.json. Built 2026-10-31.",
+ "_about": "Head coaches tab data, built once by updater/coaches/build.py from coaches/curated.json and the official NBL box scores (nblR files): each NBL27 head coach's NBL head-coaching seasons since 2015-16 - regular-season games he coached, his team's ratings and four factors in those games, their rank among that season's teams (1 = best; pace: 1 = fastest) and the league average - and his whole head-coaching career in every league ('career', newest first, with the pages read in 'csrc'; NBL rows from 2015-16 checked against the official results) and national-team jobs; 'seasons' also carries his full seasons in other leagues ('league'), from every team's totals in coaches/overseas_teams.json. Built 2026-12-18.",
  "recordSource": {
   "name": "Wikipedia, NBL All-Time Coaching Records (to the end of 2025-26)",
   "url": "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
  },
  "coaches": [
+  {
+   "id": "marko-marinovic",
+   "name": "Marko Marinovic",
+   "team": "Adelaide 36ers",
+   "note": "Adelaide's senior assistant since July 2024, named interim head coach for the rest of NBL27 when Trevor Gleeson was sacked on 14 Dec 2026; he had already coached the 16 Oct game at Tasmania as caretaker while Gleeson was on family leave. Before Adelaide he was head coach of his hometown club, Borac Čačak, from June 2019 to November 2022, and an assistant to Svetislav Pešić with Serbia",
+   "role": "Interim head coach",
+   "bio": {
+    "born": "1983-03-15",
+    "birthplace": "Čačak, Serbia (then Yugoslavia)",
+    "nationality": "Serbian",
+    "cc": "RS",
+    "height": "1.83 m",
+    "pos": "Point guard",
+    "playing": [
+     {
+      "yrs": "2000–04",
+      "club": "Borac Čačak",
+      "cc": "RS"
+     },
+     {
+      "yrs": "2004–06",
+      "club": "FMP Železnik",
+      "cc": "RS"
+     },
+     {
+      "yrs": "2006–07",
+      "club": "Girona",
+      "cc": "ES"
+     },
+     {
+      "yrs": "2007–08",
+      "club": "Menorca Bàsquet",
+      "cc": "ES"
+     },
+     {
+      "yrs": "2008–09",
+      "club": "Crvena zvezda",
+      "cc": "RS"
+     },
+     {
+      "yrs": "2009–10",
+      "club": "Valencia",
+      "cc": "ES"
+     },
+     {
+      "yrs": "2010–11",
+      "club": "ALBA Berlin",
+      "cc": "DE"
+     },
+     {
+      "yrs": "2011",
+      "club": "Krasnye Krylya",
+      "cc": "RU"
+     },
+     {
+      "yrs": "2011–12",
+      "club": "Yenisey Krasnoyarsk",
+      "cc": "RU"
+     },
+     {
+      "yrs": "2012–13",
+      "club": "Levski Sofia",
+      "cc": "BG"
+     },
+     {
+      "yrs": "2013–14",
+      "club": "Radnički Kragujevac",
+      "cc": "RS"
+     },
+     {
+      "yrs": "2014–15",
+      "club": "Union Olimpija",
+      "cc": "SI"
+     },
+     {
+      "yrs": "2015–16",
+      "club": "Steaua București",
+      "cc": "RO"
+     },
+     {
+      "yrs": "2016",
+      "club": "CSU Craiova",
+      "cc": "RO"
+     },
+     {
+      "yrs": "2017–19",
+      "club": "Borac Čačak",
+      "cc": "RS"
+     }
+    ],
+    "honours": [
+     "EuroCup 2010 (Valencia)",
+     "FIBA EuroCup 2007 (Girona)",
+     "Adriatic League 2006 (FMP)",
+     "Serbian Cup 2005 (FMP)",
+     "World University Games gold 2003 (Serbia and Montenegro)",
+     "2006 World Championship (Serbia)"
+    ],
+    "assistant": [
+     "Adelaide 36ers senior assistant from July 2024 (NBL25 to NBL27)",
+     "Čačak 94 assistant (2023-24)",
+     "Serbia assistant to Svetislav Pešić from November 2021"
+    ],
+    "src": [
+     "https://en.wikipedia.org/wiki/Marko_Marinovi%C4%87",
+     "https://www.3anddbasketballagency.com/en/treneri/marko-marinovic",
+     "https://www.nbl.com.au/news/36ers-add-experienced-coach",
+     "https://www.adelaide36ers.com/news/marinovic-signs-on-for-nbl25-season",
+     "https://www.adelaide36ers.com/coaches"
+    ]
+   },
+   "nbl27": {
+    "from": "2026-12-14",
+    "extra": [
+     {
+      "date": "2026-10-16",
+      "why": "caretaker while Trevor Gleeson was on family leave"
+     }
+    ]
+   },
+   "seasons": [
+    {
+     "season": "2021-22",
+     "team": "Borac Čačak",
+     "league": "ABA League",
+     "games": 26,
+     "w": 9,
+     "l": 17,
+     "gp": 26,
+     "n": 14,
+     "m": {
+      "pace": 74.44,
+      "ortg": 100.99,
+      "drtg": 107.99,
+      "net": -7.0,
+      "efg": 0.4918,
+      "tov": 0.1577,
+      "orb": 0.2713,
+      "ftr": 0.2937,
+      "oefg": 0.5411,
+      "otov": 0.1575,
+      "drb": 0.7043,
+      "oftr": 0.2747
+     },
+     "rk": {
+      "pace": 5,
+      "ortg": 12,
+      "drtg": 9,
+      "net": 11,
+      "efg": 12,
+      "tov": 7,
+      "orb": 11,
+      "ftr": 10,
+      "oefg": 11,
+      "otov": 7,
+      "drb": 9,
+      "oftr": 3
+     },
+     "lg": {
+      "pace": 73.5,
+      "ortg": 106.27,
+      "drtg": 106.27,
+      "net": 0.0,
+      "efg": 0.5215,
+      "tov": 0.1563,
+      "orb": 0.2961,
+      "ftr": 0.3102,
+      "oefg": 0.5215,
+      "otov": 0.1563,
+      "drb": 0.7039,
+      "oftr": 0.3102
+     },
+     "src": "RealGM season totals",
+     "notes": [
+      "ABA League 2021-22: RealGM season totals",
+      "pace per 40 minutes"
+     ],
+     "allGames": 1,
+     "rsGames": 26
+    },
+    {
+     "season": "2020-21",
+     "team": "Borac Čačak",
+     "league": "ABA League",
+     "games": 24,
+     "w": 8,
+     "l": 18,
+     "gp": 24,
+     "n": 13,
+     "m": {
+      "pace": 73.82,
+      "ortg": 106.28,
+      "drtg": 111.88,
+      "net": -5.6,
+      "efg": 0.5062,
+      "tov": 0.1468,
+      "orb": 0.2503,
+      "ftr": 0.3747,
+      "oefg": 0.5638,
+      "otov": 0.169,
+      "drb": 0.7041,
+      "oftr": 0.3809
+     },
+     "rk": {
+      "pace": 5,
+      "ortg": 10,
+      "drtg": 10,
+      "net": 8,
+      "efg": 12,
+      "tov": 6,
+      "orb": 10,
+      "ftr": 3,
+      "oefg": 10,
+      "otov": 3,
+      "drb": 10,
+      "oftr": 10
+     },
+     "lg": {
+      "pace": 73.17,
+      "ortg": 108.53,
+      "drtg": 108.53,
+      "net": 0.0,
+      "efg": 0.5344,
+      "tov": 0.1548,
+      "orb": 0.2771,
+      "ftr": 0.3417,
+      "oefg": 0.5344,
+      "otov": 0.1548,
+      "drb": 0.7229,
+      "oftr": 0.3417
+     },
+     "src": "RealGM season totals",
+     "notes": [
+      "Record 8-18 includes 2 results awarded by forfeit (no game); the numbers are his 24 games played",
+      "ABA League 2020-21: RealGM season totals",
+      "pace per 40 minutes",
+      "Koper Primorska were disqualified on 17 December 2020 and their results annulled (forfeits): left out, as in the other clubs' totals"
+     ],
+     "allGames": 1,
+     "rsGames": 24
+    },
+    {
+     "season": "2019-20",
+     "team": "Borac Čačak",
+     "league": "KLS",
+     "games": 26,
+     "w": 23,
+     "l": 3,
+     "gp": 26,
+     "n": 14,
+     "m": {
+      "pace": 78.43,
+      "ortg": 112.45,
+      "drtg": 97.97,
+      "net": 14.48,
+      "efg": 0.5442,
+      "tov": 0.1436,
+      "orb": 0.2625,
+      "ftr": 0.3351,
+      "oefg": 0.4978,
+      "otov": 0.19,
+      "drb": 0.7317,
+      "oftr": 0.3684
+     },
+     "rk": {
+      "pace": 3,
+      "ortg": 4,
+      "drtg": 1,
+      "net": 1,
+      "efg": 5,
+      "tov": 2,
+      "orb": 12,
+      "ftr": 12,
+      "oefg": 2,
+      "otov": 1,
+      "drb": 2,
+      "oftr": 8
+     },
+     "lg": {
+      "pace": 76.57,
+      "ortg": 108.74,
+      "drtg": 108.74,
+      "net": 0.0,
+      "efg": 0.529,
+      "tov": 0.1641,
+      "orb": 0.2986,
+      "ftr": 0.3611,
+      "oefg": 0.529,
+      "otov": 0.1641,
+      "drb": 0.7014,
+      "oftr": 0.3611
+     },
+     "src": "RealGM season totals",
+     "notes": [
+      "KLS 2019-20: RealGM season totals",
+      "pace per 40 minutes"
+     ],
+     "allGames": 1,
+     "rsGames": 26
+    }
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Marko_Marinovi%C4%87",
+    "https://www.basketball.com.au/news/nbl27-trevor-gleeson-out-as-adelaide-36ers-coach-code-sports",
+    "https://www.basketball.com.au/news/nbl27-matt-weston-trevor-gleeson-adelaide-36ers-no-soul",
+    "https://www.basketball.com.au/news/nbl27-trevor-gleeson-hits-back-adelaide-36ers-matt-weston",
+    "https://www.basketball.com.au/news/nbl27-trevor-gleeson-adelaide-36ers-numbers-behind-sacking",
+    "https://www.basketball.com.au/news/marko-marinovic-adelaide-36ers-coach-tasmania-jackjumpers-nbl27",
+    "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
+   ],
+   "career": [
+    {
+     "season": "2022-23",
+     "club": "Borac Čačak",
+     "cc": "RS",
+     "lg": "ABA League",
+     "w": 1,
+     "l": 7,
+     "team": [
+      7,
+      19
+     ],
+     "pos": 13,
+     "of": 14,
+     "part": "until 28 Nov 2022, 14th at the time",
+     "note": "replaced by Dejan Mijatović",
+     "s": [
+      11,
+      12,
+      7
+     ]
+    },
+    {
+     "season": "2021-22",
+     "club": "Borac Čačak",
+     "cc": "RS",
+     "lg": "ABA League",
+     "w": 9,
+     "l": 17,
+     "pos": 11,
+     "of": 14,
+     "res": "Stayed up · beat Zlatibor 2–0 in the relegation play-off",
+     "stats": "KK Borac Cacak",
+     "s": [
+      9,
+      7,
+      10
+     ]
+    },
+    {
+     "season": "2020-21",
+     "club": "Borac Čačak",
+     "cc": "RS",
+     "lg": "ABA League",
+     "w": 8,
+     "l": 18,
+     "ff": 2,
+     "pos": 11,
+     "of": 14,
+     "res": "Missed playoffs",
+     "note": "the club's first ABA League season; two of the wins were 20–0 forfeits after Koper Primorska were disqualified",
+     "stats": "KK Borac Cacak",
+     "s": [
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "season": "2019-20",
+     "club": "Borac Čačak",
+     "cc": "RS",
+     "lg": "ABA League 2",
+     "w": 20,
+     "l": 2,
+     "pos": 1,
+     "of": 12,
+     "seq": 1,
+     "res": "Season cancelled (COVID-19)",
+     "note": "no champion named; promoted to the ABA League on a wild card; Eurobasket.com ABA League 2 Coach of the Year",
+     "s": [
+      3,
+      4,
+      5,
+      2
+     ]
+    },
+    {
+     "season": "2019-20",
+     "club": "Borac Čačak",
+     "cc": "RS",
+     "lg": "Basketball League of Serbia",
+     "w": 23,
+     "l": 3,
+     "pos": 1,
+     "of": 14,
+     "res": "Season cancelled (COVID-19)",
+     "note": "no champion named; Eurobasket.com Serbian League Coach of the Year",
+     "stats": "KK Borac Cacak",
+     "s": [
+      1,
+      2
+     ]
+    }
+   ],
+   "national": [
+    {
+     "team": "Serbia",
+     "cc": "RS",
+     "yrs": "2021–25",
+     "what": "assistant to Svetislav Pešić: World Cup silver 2023, Olympic bronze 2024",
+     "s": [
+      13,
+      14,
+      15,
+      2
+     ]
+    },
+    {
+     "team": "Serbia U20",
+     "cc": "RS",
+     "yrs": "2025",
+     "what": "head coach at the U20 EuroBasket in Heraklion: 4th, 5–2",
+     "s": [
+      15,
+      16
+     ]
+    }
+   ],
+   "csrc": [
+    "https://en.wikipedia.org/wiki/2019%E2%80%9320_Basketball_League_of_Serbia",
+    "https://www.3anddbasketballagency.com/en/treneri/marko-marinovic",
+    "https://druga.aba-liga.com/standings.php?sez=19",
+    "https://en.wikipedia.org/wiki/2019%E2%80%9320_ABA_League_Second_Division",
+    "https://www.aba-liga.com/news.php?id=43575",
+    "https://www.aba-liga.com/standings.php?sez=20",
+    "https://en.wikipedia.org/wiki/KK_Borac_%C4%8Ca%C4%8Dak",
+    "https://wikipedia.com/wiki/2020-21_ABA_League_First_Division",
+    "https://www.aba-liga.com/standings/21/1/",
+    "https://mdwiki.org/wiki/2021–22_ABA_League_First_Division",
+    "https://en.wikipedia.org/wiki/2022%E2%80%9323_ABA_League_First_Division",
+    "https://www.aba-liga.com/news/47803/borac-mozzart-part-ways-with-head-coach-marko-marinovic/",
+    "https://en.wikipedia.org/wiki/Marko_Marinovi%C4%87",
+    "https://en.wikipedia.org/wiki/2023_Serbia_FIBA_Basketball_World_Cup_team",
+    "https://www.adelaide36ers.com/news/marinovic-to-lead-serbia-under-20-team",
+    "https://www.fiba.basketball/en/events/fiba-u20-eurobasket-2025/teams/serbia"
+   ],
+   "careerChecked": "2026-12-18"
+  },
   {
    "id": "trevor-gleeson",
    "name": "Trevor Gleeson",
@@ -21,7 +470,17 @@
     "2018-19",
     "2019-20"
    ],
-   "note": "Perth Wildcats head coach 2013 to 2021, then NBA assistant (Toronto, Milwaukee) and Chiba Jets head coach (Japan B.League, 2024-26); appointed by Adelaide on 22 May 2026",
+   "note": "Perth Wildcats head coach 2013 to 2021, then NBA assistant (Toronto, Milwaukee) and Chiba Jets head coach (Japan B.League, 2024-26); appointed by Adelaide on 22 May 2026; sacked on 14 Dec 2026 (Marko Marinovic coached the 16 Oct game at Tasmania while he was on family leave)",
+   "role": "Head coach until 14 Dec 2026",
+   "nbl27": {
+    "to": "2026-12-13",
+    "missed": [
+     {
+      "date": "2026-10-16",
+      "why": "on family leave"
+     }
+    ]
+   },
    "seasons": [
     {
      "season": "2025-26",
@@ -457,7 +916,10 @@
     "https://en.wikipedia.org/wiki/2021%E2%80%9322_NBL_season",
     "https://en.wikipedia.org/wiki/2026%E2%80%9327_NBL_season",
     "https://www.basketball.com.au/news/nbl-rosters",
-    "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
+    "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records",
+    "https://www.basketball.com.au/news/nbl27-trevor-gleeson-out-as-adelaide-36ers-coach-code-sports",
+    "https://www.sen.com.au/news/2026/12/14/nbl-news-trevor-gleeson-sacked-by-adelaide-36ers",
+    "https://www.basketball.com.au/news/nbl27-trevor-gleeson-adelaide-36ers-numbers-behind-sacking"
    ],
    "career": [
     {

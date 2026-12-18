@@ -41,9 +41,16 @@ LEAGUES = {
     "Japanese B.League": ("B.League B1", "B.League", 105, "Japanese-BLeague"),
     "PBA: Commissioners Cup": ("PBA Commissioner's Cup", "PBA", 131, "PBA--Commissioners-Cup"),
     "PBA - Commissioners Cup": ("PBA Commissioner's Cup", "PBA", 131, "PBA--Commissioners-Cup"),
+    "Adriatic League Liga ABA": ("ABA League", "ABA League", 18, "Adriatic-League-Liga-ABA"),
+    "Serbian KLS": ("Basketball League of Serbia", "KLS", 13, "Serbian-KLS"),
     # RealGM's G League section (no league id): regular-season totals; the NBA D-League before 2017-18
     "G League": ("NBA G League", "G League", None, None),
 }
+# clubs thrown out during a season with their results annulled: RealGM still lists their own totals, but their games
+# are in no other club's totals (forfeits instead), so they're left out - the league-equals-opponents check below then
+# holds exactly for the rest. (league, season) -> {RealGM team: why}
+ANNULLED = {("Adriatic League Liga ABA", "2020-21"): {
+    "Sixt Primorska": "Koper Primorska were disqualified on 17 December 2020 and their results annulled (forfeits)"}}
 COLS = ["GP", "MIN", "PTS", "FGM", "FGA", "FG%", "3PM", "3PA", "3P%", "FTM", "FTA", "FT%", "ORB", "DRB", "REB", "AST", "STL", "BLK", "TOV", "PF"]
 KEY = {"PTS": "pts", "FGM": "fgm", "FGA": "fga", "3PM": "tpm", "3PA": "tpa", "FTM": "ftm", "FTA": "fta", "ORB": "oreb", "DRB": "dreb",
        "AST": "ast", "STL": "stl", "BLK": "blk", "TOV": "tov", "PF": "pf"}
@@ -102,6 +109,12 @@ def entries(blocks):
         own, opp = blocks.get((lg, season, "own")), blocks.get((lg, season, "opp"))
         if not own or not opp:
             sys.exit(f"{lg} {season}: the team or the opponent totals are missing")
+        annulled = ANNULLED.get((lg, season), {})
+        for t in annulled:
+            if t not in own or t not in opp:
+                sys.exit(f"{lg} {season}: {t} (annulled) isn't on RealGM's pages")
+        own = {t: v for t, v in own.items() if t not in annulled}
+        opp = {t: v for t, v in opp.items() if t not in annulled}
         if set(own) != set(opp):
             sys.exit(f"{lg} {season}: different teams in the two tables: {sorted(set(own) ^ set(opp))}")
         teams, notes, off = {}, [], []
@@ -155,7 +168,8 @@ def entries(blocks):
                     "built": datetime.date.today().isoformat(), **({"allGames": True} if rid else {}),
                     "notes": [f"{short} {season}: RealGM " + ("season totals" if rid else "regular-season totals"),
                               "pace per 40 minutes" + (f" ({short} games are 48)" if glen == 48 else "")]
-                    + ([f"RealGM's own points and made shots disagree by more than 0.5% for {len(off)} of its totals (largest: {max(off, key=lambda x: abs(int(x.split()[-1])))} points over the season)"] if off else []),
+                    + ([f"RealGM's own points and made shots disagree by more than 0.5% for {len(off)} of its totals (largest: {max(off, key=lambda x: abs(int(x.split()[-1])))} points over the season)"] if off else [])
+                    + [f"{why}: left out, as in the other clubs' totals" for why in annulled.values()],
                     "teams": teams})
     return out, rep
 
@@ -168,6 +182,12 @@ def main():
     new, rep = entries(blocks)
     data = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {"leagues": []}
     keep = [x for x in data["leagues"] if not x.get("source", "").startswith("RealGM")]
+    # an entry whose numbers and notes haven't changed keeps the date it was built
+    was = {(x["league"], x["season"]): x for x in data["leagues"]}
+    for x in new:
+        o = was.get((x["league"], x["season"]))
+        if o and {**o, "built": None} == {**x, "built": None}:
+            x["built"] = o["built"]
     data["leagues"] = sorted(keep + new, key=lambda x: (x["league"], x["season"]))
     data["_about"] = ("Every team's season totals (own and opponents') for the overseas league-seasons the NBL27 head coaches "
                       "coached in full, for the Head coaches drop-down (build.py computes ratings, four factors, ranks and "

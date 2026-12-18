@@ -163,7 +163,8 @@ def games_by_season(dest):
     return out, finals, []
 
 
-CAREER_KEYS = {"season", "disp", "club", "cc", "lg", "w", "l", "team", "pos", "of", "grp", "res", "part", "note", "seq", "side", "src", "stats"}
+CAREER_KEYS = {"season", "disp", "club", "cc", "lg", "w", "l", "team", "pos", "of", "grp", "res", "part", "note", "seq", "side", "src", "stats",
+               "ff"}   # ff: results in his W-L awarded without a game (forfeits), so no box score
 
 
 def overseas_seasons(c, overseas, rep, bad):
@@ -187,7 +188,7 @@ def overseas_seasons(c, overseas, rep, bad):
         if len(L) != 1 or r["stats"] not in L[0]["teams"]:
             bad.append(f"{tag}: no team '{r['stats']}' in overseas_teams.json for that league-season"); continue
         L, T = L[0], L[0]["teams"]
-        t, rs = T[r["stats"]], r["w"] + r["l"]
+        t, rs = T[r["stats"]], r["w"] + r["l"] - r.get("ff", 0)     # the regular-season games actually played
         full = {n: x for n, x in T.items() if not x.get("partial")}
         short = {n: x["games"] for n, x in full.items() if x["games"] < rs}
         if "w" in t:
@@ -211,6 +212,9 @@ def overseas_seasons(c, overseas, rep, bad):
                     allt[side][k] += v
         m = met[r["stats"]]
         notes = list(L.get("notes") or [])
+        if r.get("ff"):
+            notes.insert(0, f"Record {r['w']}-{r['l']} includes {r['ff']} result{'s' if r['ff'] > 1 else ''} awarded by forfeit (no game); "
+                            f"the numbers are his {rs} games played")
         for g in sorted(set(short.values())):
             names = sorted(n for n, x in short.items() if x == g)
             notes.append(f"{L['source']}: {g} games for {', '.join(names[:-1]) + ' and ' if len(names) > 1 else ''}{names[-1]} "
@@ -280,6 +284,67 @@ def career_rows(c, out, rep, bad):
                f"{len(out['national'])} national-team jobs, {len(urls)} sources")
 
 
+BIO_KEYS = {"born", "birthplace", "nationality", "cc", "height", "pos", "playing", "honours", "assistant", "src"}
+
+
+def nbl27_coach(cs, date):
+    """Who coached a club's NBL27 game on `date` - the rule the page uses (nblCoachOf): a game in a coach's 'extra'
+    list is his (a stand-in); otherwise the coach whose dates ('from' / 'to', both inclusive) cover it, unless it's in
+    his 'missed' list. Returns every coach it fits, so a check can insist on exactly one."""
+    ex = [c["id"] for c in cs if any(e["date"] == date for e in (c.get("nbl27") or {}).get("extra", []))]
+    if ex:
+        return ex
+    out = []
+    for c in cs:
+        n = c.get("nbl27") or {}
+        if (not n.get("from") or date >= n["from"]) and (not n.get("to") or date <= n["to"]) \
+                and not any(e["date"] == date for e in n.get("missed", [])):
+            out.append(c["id"])
+    return out
+
+
+def nbl27_split(cur, root, rep, bad):
+    """Clubs with more than one NBL27 head coach (curated 'nbl27': from / to / missed / extra): every NBL27 game in this
+    site's data (data/games.json) must belong to exactly one of them, a missed game must be another coach's extra game,
+    and the dates must follow on (one coach's 'to' the day before the next one's 'from'). Reports each coach's NBL27
+    record so far - the page works the same numbers out for itself as games are added."""
+    by = defaultdict(list)
+    for c in cur["coaches"]:
+        by[c["team"]].append(c)
+        b = c.get("bio")
+        if b is not None and (set(b) - BIO_KEYS or any(set(x) - {"yrs", "club", "cc"} for x in b.get("playing", []))):
+            bad.append(f"{c['name']}: unexpected keys in 'bio'")
+    try:
+        G = json.load(open(os.path.join(root, "data", "games.json"), encoding="utf-8"))
+    except Exception as e:
+        bad.append(f"data/games.json unreadable for the NBL27 coach check: {e}"); return
+    start = "2026-09-19"                         # update.py SEASON_START (NBL27 round 1)
+    for team, cs in by.items():
+        if len(cs) < 2:
+            if (cs[0].get("nbl27") or {}).get("to") or (cs[0].get("nbl27") or {}).get("from"):
+                bad.append(f"{cs[0]['name']}: NBL27 dates but no other {team} coach")
+            continue
+        spans = sorted(cs, key=lambda c: (c.get("nbl27") or {}).get("from") or "")
+        for a, b in zip(spans, spans[1:]):
+            ta, fb = (a.get("nbl27") or {}).get("to"), (b.get("nbl27") or {}).get("from")
+            if not ta or not fb or (datetime.date.fromisoformat(ta) + datetime.timedelta(1)).isoformat() != fb:
+                bad.append(f"{team}: {a['name']} to {ta}, {b['name']} from {fb} - the dates must follow on")
+        for c in cs:
+            for e in (c.get("nbl27") or {}).get("missed", []):
+                if [x["id"] for x in cs if x is not c and any(y["date"] == e["date"] for y in (x.get("nbl27") or {}).get("extra", []))] == []:
+                    bad.append(f"{c['name']} missed {e['date']}, but no other {team} coach has it as an extra game")
+        rec = {c["id"]: [0, 0] for c in cs}
+        for g in G:
+            if g.get("date", "") < start or team not in (g["home"]["team"], g["away"]["team"]):
+                continue
+            who = nbl27_coach(cs, g["date"])
+            if len(who) != 1:
+                bad.append(f"{team} {g['date']}: coached by {who or 'nobody'} - fix the NBL27 dates"); continue
+            me, op = (g["home"], g["away"]) if g["home"]["team"] == team else (g["away"], g["home"])
+            rec[who[0]][0 if me["pts"] > op["pts"] else 1] += 1
+        rep.append(f"{team} NBL27 by coach (data/games.json): " + ", ".join(f"{c['name']} {rec[c['id']][0]}-{rec[c['id']][1]}" for c in cs))
+
+
 def main():
     root = sys.argv[1]
     pages = sys.argv[2:]
@@ -312,8 +377,8 @@ def main():
     coaches, bad = [], []
     for c in cur["coaches"]:
         out = {k: c[k] for k in ("id", "name", "team") if k in c}
-        for k in ("record", "titles", "note"):
-            if c.get(k) not in (None, [], ""):
+        for k in ("record", "titles", "note", "role", "bio", "nbl27"):
+            if c.get(k) not in (None, [], "", {}):
                 out[k] = c[k]
         rows, check_g, check_w = [], 0, 0
         for st in c.get("stints") or []:
@@ -358,6 +423,7 @@ def main():
             if rec["games"] == check_g and rec["w"] == check_w:
                 line += " - MATCHES"
         rep.append(line)
+    nbl27_split(cur, root, rep, bad)
     res = {"_about": ("Head coaches tab data, built once by updater/coaches/build.py from coaches/curated.json and the official NBL "
                       "box scores (nblR files): each NBL27 head coach's NBL head-coaching seasons since 2015-16 - regular-season "
                       "games he coached, his team's ratings and four factors in those games, their rank among that season's teams "
