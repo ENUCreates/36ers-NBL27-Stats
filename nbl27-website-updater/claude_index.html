@@ -161,7 +161,6 @@ td.tl,th.tl{text-align:left}
 .erabar .gft{font:700 13px var(--body);color:var(--ink)}
 .erabar .chip{display:inline-flex;align-items:baseline;gap:7px}
 .erabar .erec{font:500 11.5px/1 var(--body);opacity:.78;font-variant-numeric:tabular-nums}
-.erabar .eradesc{flex-basis:100%;color:var(--muted);font-size:11.5px;line-height:1.45;text-transform:uppercase;letter-spacing:.02em;max-width:96ch}
 .erabar.on{box-shadow:inset 3px 0 0 var(--accent);padding-left:12px}
 .erabars .erabar{margin-bottom:10px}
 .eratag{display:inline-block;margin-left:8px;font:600 11px/1 var(--body);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:3px;padding:3px 6px;vertical-align:middle;white-space:nowrap;letter-spacing:0;text-transform:none}
@@ -1087,15 +1086,6 @@ function eraKeep(team){const id=eraOf(team);return id?(n,d)=>n!==team||nblCoachO
 const eraKeepAll=()=>Object.keys(ERA_TEAMS).reduce((k,t)=>andKeep(k,eraKeep(t)),null);
 // the era's name next to a heading or a team name, while one is picked
 const eraTag=team=>{const id=eraOf(team),c=id&&ERA_TEAMS[team].find(x=>x.id===id);return c?`<span class="eratag">${eraLabel(c)}</span>`:""};
-// which games an era holds, in words ("16 Oct at Tasmania JackJumpers (caretaker ...) and every game from 14 Dec")
-function eraDesc(c,team,n){
-  const N=c.nbl27,dd=d=>new Date(d+"T00:00:00").toLocaleDateString("en-AU",{day:"numeric",month:"short"});
-  const at=d=>{const g=GAMES.find(x=>x.date===d&&(x.home.team===team||x.away.team===team));if(!g)return dd(d);
-    const h=g.home.team===team;return `${dd(d)} ${h?"v":"at"} ${disp(h?g.away.team:g.home.team)}`};
-  const span=(N.from&&N.to?`every game from ${dd(N.from)} to ${dd(N.to)}`:N.from?`every game from ${dd(N.from)}`:N.to?`every game to ${dd(N.to)}`:"every game")
-    +((N.missed||[]).length?` except ${N.missed.map(e=>`${at(e.date)} (${e.why})`).join(", ")}`:"");
-  return `${c.name}: ${n} game${n===1?"":"s"} · ${(N.extra||[]).map(e=>`${at(e.date)} (${e.why})`).concat([span]).join(" and ")}`;
-}
 // the switch for a club with a coaching change (hidden for any other club): Overall and one button per coach with that
 // W-L; go() redraws the view
 function eraBar(el,team,go){
@@ -1106,11 +1096,9 @@ function eraBar(el,team,go){
   const rec=L=>{const w=L.filter(g=>g.home.team===team?g.home.pts>g.away.pts:g.away.pts>g.home.pts).length;return `${w}–${L.length-w}`};
   const cur=eraOf(team)||"all";
   const opts=[{id:"all",l:"Overall",g:gs}].concat(cs.map(c=>({id:c.id,l:eraLabel(c),c,g:gs.filter(g=>nblCoachOf(team,g.date)===c.id)})));
-  const o=opts.find(x=>x.id===cur);
   el.classList.toggle("on",cur!=="all");
   el.innerHTML=`<span class="gft">${disp(team)}</span><div class="seg" role="group" aria-label="${disp(team)}: games by head coach">${opts.map(x=>
-    `<button class="chip" data-era="${x.id}" aria-pressed="${x.id===cur}">${x.l}<span class="erec">${x.g.length?rec(x.g):"no games yet"}</span></button>`).join("")}</div>
-    ${o.c?`<span class="eradesc">${eraDesc(o.c,team,o.g.length)}</span>`:""}`;
+    `<button class="chip" data-era="${x.id}" aria-pressed="${x.id===cur}">${x.l}<span class="erec">${x.g.length?rec(x.g):"no games yet"}</span></button>`).join("")}</div>`;
   el.querySelectorAll("[data-era]").forEach(b=>b.onclick=()=>{ERA=b.dataset.era;try{localStorage.setItem("nbl27-era",ERA)}catch(e){}
     go();el.querySelector(`[data-era="${ERA}"]`)?.focus({preventScroll:true})});
 }
@@ -2690,7 +2678,6 @@ function hcProfile(c,opts,s){
   const notes=(s.league?[s.allGames?(s.games>s.rsGames?"Record: his regular season; numbers and ranks: every league game that season, playoffs included"
         :"His whole season as head coach (no playoff games); ranks: every league game that season, the other clubs' playoffs included"):"Regular season, his whole season as head coach"].concat(s.notes||[])
       :["Regular season, the games he coached","2015-16 to 2025-26: official NBL box scores","2026-27: NBL27 so far (this site's data)"])
-    .concat(s.mine?[eraDesc(c,c.team,s.games)]:[])
     .concat(["Spokes: rank among that season's teams (edge = 1st, inner ring = last)"])
     .concat(s.league?[]:["Took over mid-season: his games, ranked against the other clubs' full seasons"])
     .concat(["NBL head-coach record and titles: Wikipedia's NBL all-time coaching records (to the end of 2025-26, finals included)"])
