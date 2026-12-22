@@ -580,10 +580,18 @@ def compare(games, players, off):
         elif add:
             res["notes"].append(f"{tag}: official box has " + ", ".join(f"{a['name']} ({sv(r['minutes'])}, {a['pts']} pts)" for r, a in add)
                                 + ", ESPN's box score does not - not added")
+        # assists, steals or blocks where the league's player lines don't add up to its own team row and ours do: ours stay
+        # (22 Dec 2026, New Zealand: the league's feed had Mojave King's two blocks in its team row and its
+        # play-by-play, not on his line)
+        orows, tr = lines.get(mid, {}).get(team, []), trows.get((mid, team))
+        odd = {f: (sum(iv(r[c]) for r in orows), iv(tr[c])) for f, c in STAT if f in ("ast", "stl", "blk") and orows and tr is not None}
+        odd = {f: v for f, v in odd.items() if v[0] != v[1] == sum(x.get(f, 0) for x in L)}
+        for f, (a, b) in odd.items():
+            res["notes"].append(f"{tag}: official player lines have {a} {f}, the official team row {b}: players' {f} not changed")
         for x, r, how in mm:
             if secs(r["minutes"]) > 0 and abs(x.get("min", 0) * 60 - secs(r["minutes"])) <= (60 if why else 1e9):
                 res["secs"].append({"eid": eid, "team": team, "id": x["id"], "sec": secs(r["minutes"])})
-            d = {f: (x.get(f, 0), v) for f, v in official_line(r, x["id"], "", "").items() if f in OURS and x.get(f, 0) != v
+            d = {f: (x.get(f, 0), v) for f, v in official_line(r, x["id"], "", "").items() if f in OURS and x.get(f, 0) != v and f not in odd
                  and not (f == "pm" and sv(r.get("plus_minus")) == "") and not (f == "pf" and pf_of(r) is None)}
             if why:                                # not complete: only the counts that can't change the score
                 kept = [f for f in d if f not in FIX and f != "pf"]
