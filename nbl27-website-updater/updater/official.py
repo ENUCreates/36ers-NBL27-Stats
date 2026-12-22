@@ -9,8 +9,9 @@ GitHub release files, refreshed about once a week:
 This module downloads them and provides:
   pair()       our ESPN player ids <-> the official players (same NBL27 game and team; same name, or a close spelling
                with an identical scoring line)
-  compare()    our ESPN-built NBL27 box scores vs the official ones -> corrections for a few counting fields, and the
-               official line of any player who was on the floor but isn't in our box score
+  compare()    our ESPN-built NBL27 box scores vs the official ones -> corrections (the league's figure wherever its box
+               score is complete), and the official line of any player who was on the floor but isn't in our box score
+  docs()       a game's documents from the official box score alone, for a game ESPN has no usable box score for
   history()    every player's earlier NBL regular seasons (per-game averages from the official game lines)
   bios()       official profile fields
 Needs pyreadr (pip install pyreadr).
@@ -31,11 +32,10 @@ STAT = (("pts", "points"), ("fgm", "field_goals_made"), ("fga", "field_goals_att
         ("oreb", "rebounds_offensive"), ("dreb", "rebounds_defensive"), ("ast", "assists"), ("stl", "steals"),
         ("blk", "blocks"), ("tov", "turnovers"), ("pf", "fouls_personal"))
 SCORING = ("pts", "fgm", "fga", "tpm", "tpa", "ftm", "fta")
-# Fields set to the official value when it differs. Scoring and +/- already match the official box scores exactly
-# (any difference there is only reported); minutes match to the minute, and take the official box score's seconds.
-# Fouls are left alone: the official feed's personal-foul field leaves out offensive fouls, while ESPN's PF counts
-# every foul, as a FIBA box score does (it equals the feed's total-fouls field in every player line).
+# The league's box score settles every figure in a game where it's complete (full()). Where it isn't, only these counts,
+# which can't change the score, take its value when a player's points, shooting and +/- agree.
 FIX = ("ast", "tov", "oreb", "dreb", "stl", "blk")
+OURS = {f for f, _ in STAT} | {"pm"}
 NICK = {"mitch": "mitchell", "matt": "matthew", "nick": "nicholas", "will": "william", "sam": "samuel", "tom": "thomas",
         "tommy": "thomas", "josh": "joshua", "chris": "christopher", "dan": "daniel", "danny": "daniel", "mike": "michael",
         "alex": "alexander", "ben": "benjamin", "jake": "jacob", "tim": "timothy", "zac": "zachary", "zach": "zachary",
@@ -193,7 +193,7 @@ def load(dest=None):
         out["team"] = [r for r in out["team"] if r["season"] != CUR] + team
         out["roster"], out["live"], out["pbp"] = roster, True, pbp
     except Exception as ex:
-        out["notes"].append(f"NBL API unavailable, current season from the nblR files: {ex}")
+        out["notes"].append(f"NBL API unavailable, current season from the nblR files: {ex!r}")
     if not out["box"]:
         raise RuntimeError("; ".join(out["notes"]) or "no official data")
     return out
@@ -261,9 +261,9 @@ def rosetta_current(dest):
                     if t.get(k):
                         tn[t[k]] = t.get("name") or tn.get(t[k])
         tname = lambda t: (t.get("name") or tn.get(t.get("id")) or tn.get(t.get("external_id"))) if isinstance(t, dict) else tn.get(t)
-        for x in d.get("player_match_statistics") or []:
-            if sv(x.get("period")) != "0":
-                continue
+        prow = [x for x in d.get("player_match_statistics") or [] if sv(x.get("period")) == "0"]
+        prow += absent(prow, d)
+        for x in prow:
             p = x.get("player") or {}
             box.append({"season": CUR, "match_id": m["id"], "team_name": tname(x.get("team")),
                         "first_name": p.get("first_name"), "family_name": p.get("last_name"), "player_id": p.get("id"),
@@ -274,6 +274,7 @@ def rosetta_current(dest):
                         "rebounds_offensive": x.get("offensive_rebounds"), "rebounds_defensive": x.get("defensive_rebounds"),
                         "rebounds_total": x.get("rebounds"), "assists": x.get("assists"), "steals": x.get("steals"),
                         "blocks": x.get("blocks"), "turnovers": x.get("turnovers"), "fouls_personal": x.get("personal_fouls"),
+                        "fouls": x.get("fouls"),
                         "plus_minus": x.get("plus_minus"), "starter": 1 if x.get("starter") else 0,
                         "photo_t": p.get("external_player_image") or p.get("image")})
         for x in d.get("team_match_statistics") or []:
@@ -298,7 +299,7 @@ def rosetta_current(dest):
                                                ("ast", "assists"), ("stl", "steals"), ("blk", "blocks"),
                                                ("tov", "turnovers"), ("oreb", "offensive_rebounds"),
                                                ("dreb", "defensive_rebounds"))}}
-             for x in d.get("player_match_statistics") or [] if sv(x.get("period")) == "0"]
+             for x in prow]
         T = [{"team": site(x.get("team")), "pts": num(x.get("points")), "fgm": num(x.get("field_goals_made")),
               "fga": num(x.get("field_goals_attempted")), "tpm": num(x.get("three_points_made")),
               "tpa": num(x.get("three_points_attempted")), "ftm": num(x.get("free_throws_made")),
@@ -329,8 +330,39 @@ def rosetta_current(dest):
             A.append(row)
         pbp[m["id"]] = {"home": site(d.get("home_team") or m.get("home_team")), "away": site(d.get("away_team") or m.get("away_team")),
                         "players": P, "teams": T, "plays": A, "periods": Q}
+        if any(x.get("calc") for x in prow):
+            import nbl_lineups as NL
+            got = NL.fill(pbp[m["id"]])
+            for x in P + [r for r in box if r["match_id"] == m["id"]]:
+                i, new = x.get("pid") or x.get("player_id"), "pid" in x
+                if i in got and x.get("min" if new else "minutes") is None:
+                    t_, pm_ = f"{got[i][0] // 60}:{got[i][0] % 60:02d}", got[i][1]
+                    x.update({"min": t_, "pm": pm_} if new else {"minutes": t_, "plus_minus": pm_})
     roster = rget(f"nbl/players/in/season/{ROSETTA_YEAR}", dest, fresh=True)["data"]
     return res, box, team, roster, pbp
+
+
+def absent(rows, d):
+    """Players the feed's official list leaves out though they played (15 Nov 2026, New Zealand at Sydney: four of
+    them), from its second set of player totals (calculated_player_statistics: the same counts, whose points and
+    shooting equal the official list's in every other player line of NBL27). Taken only when they make the team's lines
+    add up to the team's official row exactly. That set's minutes aren't reliable and it has no +/-, so both are left
+    None here and read off the play-by-play where it adds up (nbl_lineups.fill)."""
+    def oid(v):                                    # a player or team, given as an object or just its id
+        return (v.get("external_id") or v.get("id")) if isinstance(v, dict) else v
+    pid, tid = (lambda x: oid(x.get("player"))), (lambda x: oid(x.get("team")))
+    f = ("points", "field_goals_made", "field_goals_attempted", "three_points_made", "three_points_attempted",
+         "free_throws_made", "free_throws_attempted")
+    have, out = {pid(x) for x in rows}, []
+    tot = {tid(x): x for x in d.get("team_match_statistics") or [] if sv(x.get("period")) == "0"}
+    more = [x for x in d.get("calculated_player_statistics") or [] if sv(x.get("period")) == "0" and isinstance(x.get("player"), dict)
+            and pid(x) not in have]
+    for t in sorted({tid(x) for x in more if tid(x) in tot}):
+        new, old = [x for x in more if tid(x) == t], [x for x in rows if tid(x) == t]
+        if all(sum(iv(x.get(k)) for x in old + new) == iv(tot[t].get(k)) for k in f) and any(iv(x.get(k)) for x in new for k in f):
+            out += [{**x, "player": {**x["player"], "id": pid(x)}, "team": tot[t].get("team") or x.get("team"), "minutes": None, "minutes_string": None, "plus_minus": None,
+                     "starter": False, "calc": True} for x in new]
+    return out
 
 
 def tip_syd(utc):
@@ -418,6 +450,13 @@ def _match_team(L, rows):
     unpaired = []
     for r in rest:
         k = nkey(r["first_name"], r["family_name"])
+        # the feed can cut a surname short ("Preston Le" for Preston Le Gassick): one name the start of the other, and
+        # the same line
+        cut = [x for x in left if min(len(k), len(norm(x["name"]))) >= 6 and (norm(x["name"]).startswith(k) or k.startswith(norm(x["name"])))
+               and all(x.get(f, 0) == iv(r[c]) for f, c in STAT if f in SCORING) and abs(x.get("min", 0) * 60 - secs(r["minutes"])) <= 60]
+        if len(cut) == 1 and secs(r["minutes"]) > 0:
+            out.append((cut[0], r, "cut")); left.remove(cut[0])
+            continue
         best, sc = None, 0
         for x in left:
             s = difflib.SequenceMatcher(None, norm(x["name"]), k).ratio()
@@ -430,137 +469,197 @@ def _match_team(L, rows):
     return out, unpaired, left
 
 
-def compare(games, players, off):
-    """-> dict with pairs (espn id -> official name/id), per-game corrections and notes.
-    games/players: this site's games.json / players.json lists."""
-    idx, lines, trows = nbl27_index(off), _lines(off), _team_rows(off)
-    P = {p["espnId"]: p for p in players}
-    res = {"pairs": {}, "fix_players": [], "fix_teams": [], "add_players": [], "notes": [], "checked": [], "missing": [],
-           "no_team_totals": [], "secs": []}
-    cand = []
-    for g in games:
-        k = (g["date"], frozenset((g["home"]["team"], g["away"]["team"])))
-        mid = idx.get(k)
-        eid = g["id"].replace("espn-", "")
-        if not mid:
-            res["missing"].append(eid); continue
-        p = P.get(eid)
-        if not p:
-            continue
-        res["checked"].append(eid)
-        for side in ("home", "away"):
-            T = g[side]; team = T["team"]
-            rows = lines.get(mid, {}).get(team, [])
-            mm, unpaired, left = _match_team(p["teams"].get(team, []), rows)
-            for x, r, how in mm:
-                nm = f"{sv(r['first_name'])} {sv(r['family_name'])}".strip()
-                res["pairs"][x["id"]] = {"name": nm, "first": sv(r["first_name"]).strip(), "family": sv(r["family_name"]).strip(),
-                                         "pid": sv(r["player_id"])}
-                bad = [f for f, c in STAT if f in SCORING and x.get(f, 0) != iv(r[c])]
-                if abs(x.get("min", 0) * 60 - secs(r["minutes"])) > 60:
-                    bad.append("min")
-                elif secs(r["minutes"]) > 0:
-                    # ESPN gives whole minutes; the official box score has them to the second
-                    res["secs"].append({"eid": eid, "team": team, "id": x["id"], "sec": secs(r["minutes"])})
-                if iv(r.get("plus_minus")) != x.get("pm", 0) and sv(r.get("plus_minus")) != "":
-                    bad.append("+/-")
-                if bad:
-                    res["notes"].append(f"{g['date']} {team} {x['name']}: official differs in {', '.join(bad)} (not changed)")
-                    continue
-                for f, c in STAT:
-                    if f in FIX and x.get(f, 0) != iv(r[c]):
-                        res["fix_players"].append({"eid": eid, "team": team, "id": x["id"], "name": x["name"], "field": f,
-                                                   "ours": x.get(f, 0), "official": iv(r[c])})
-            extra = [x for x in left if x.get("min", 0) > 0]
-            for r in unpaired:
-                if secs(r["minutes"]) > 0:
-                    cand.append((g, eid, team, r, bool(extra)))      # on the floor, but not in our box score: see below
-            for x in extra:
-                res["notes"].append(f"{g['date']} {team}: ESPN has {x['name']} ({x.get('min')} min), the official box does not")
-            # team totals: only from an internally consistent official team row with the same final score
-            tr = trows.get((mid, team))
-            if tr is None:
-                res["no_team_totals"].append([eid, team])       # rebuild.py keeps last run's team corrections
-                continue
-            opts = {f: sum(iv(r[c]) for r in rows) for f, c in STAT}
-            tcol = lambda f, c: "score" if f == "pts" else c       # the team row's points field is empty; its score is the total
-            tl = team_line(tr, rows)       # made baskets the row credits to the team, not a player (counted in ours too)
-            ok = iv(tr["score"]) == T["pts"] and all(iv(tr[tcol(f, c)]) == opts[f] + tl.get(f, 0) for f, c in STAT if f in SCORING)
-            if not ok:
-                res["notes"].append(f"{g['date']} {team}: official team row inconsistent or different score (team totals not changed)")
-                res["no_team_totals"].append([eid, team])
-                continue
-            off_t = {"oreb": iv(tr["rebounds_offensive"]) + iv(tr.get("rebounds_team_offensive")),
-                     "dreb": iv(tr["rebounds_defensive"]) + iv(tr.get("rebounds_team_defensive")),
-                     "ast": iv(tr["assists"]), "stl": iv(tr["steals"]), "blk": iv(tr["blocks"]),
-                     "tov": iv(tr["turnovers"]) + iv(tr.get("turnovers_team"))}
-            if iv(tr.get("rebounds_total")) and off_t["oreb"] + off_t["dreb"] != iv(tr["rebounds_total"]):
-                res["notes"].append(f"{g['date']} {team}: official rebound split doesn't add up (team totals not changed)")
-                continue
-            for f in FIX:
-                if T.get(f) != off_t[f]:
-                    res["fix_teams"].append({"eid": eid, "team": team, "field": f, "ours": T.get(f), "official": off_t[f]})
-    # A player the official box score has on the floor (minutes above 0:00) who isn't in our box score - ESPN shows a
-    # few seconds as "-" minutes and update.py keeps only players with minutes - gets his official line, so he counts
-    # as a game played and his +/- counts. His ESPN id comes from his other games ("nbl-<official id>" if ESPN has never
-    # listed him). Added only when it can't double-count: no unexplained ESPN line in that team-game, his id not
-    # already there, and the team's player lines still add up to its box score (points and shooting).
-    espn_of = {v["pid"]: k for k, v in res["pairs"].items() if v.get("pid")}
-    pos_of = {}
+def full(off, mid, team, lines=None, trows=None):
+    """One team's official box score, when it's complete: -> (its lines, {field: team total}), else (None, why).
+    Complete = the team row adds up (points = 2 x FGM + 3PM + FTM, and equals the score) and the player lines, plus any
+    basket the row credits to the team rather than a player (team_line), equal it in points and every shooting count.
+    Fouls are every foul (personal, offensive, technical), as in a FIBA box score: a player's from the feed's "fouls"
+    field (its "personal_fouls" leaves out offensive ones), the team's the sum of its players'."""
+    lines, trows = lines or _lines(off), trows or _team_rows(off)
+    rows, tr = lines.get(mid, {}).get(team, []), trows.get((mid, team))
+    if not rows or tr is None:
+        return None, "no official lines" if not rows else "no official team row"
+    T = {f: iv(tr["score"] if f == "pts" else tr[c]) for f, c in STAT if f in SCORING}
+    tl = team_line(tr, rows)
+    off_by = [f for f, c in STAT if f in SCORING and T[f] != sum(iv(r[c]) for r in rows) + tl.get(f, 0)]
+    if 2 * T["fgm"] + T["tpm"] + T["ftm"] != T["pts"] or off_by:
+        return None, "official lines don't add up to the team row" + (f" ({', '.join(off_by)})" if off_by else "")
+    T.update({"oreb": iv(tr["rebounds_offensive"]) + iv(tr.get("rebounds_team_offensive")),
+              "dreb": iv(tr["rebounds_defensive"]) + iv(tr.get("rebounds_team_defensive")),
+              "ast": iv(tr["assists"]), "stl": iv(tr["steals"]), "blk": iv(tr["blocks"]),
+              "tov": iv(tr["turnovers"]) + iv(tr.get("turnovers_team"))})
+    if all(pf_of(r) is not None for r in rows):
+        T["pf"] = sum(pf_of(r) for r in rows)
+    if iv(tr.get("rebounds_total")) and T["oreb"] + T["dreb"] != iv(tr["rebounds_total"]):
+        return None, "official rebound split doesn't add up"
+    return rows, T
+
+
+def pf_of(r):
+    """every foul on a player's official line (personal, offensive, technical); None when the row doesn't have them (the
+    nblR files give only the count without offensive fouls)"""
+    return iv(r["fouls"]) if r.get("fouls") not in (None, "") else None
+
+
+def full_name(r):
+    return f"{sv(r['first_name'])} {sv(r['family_name'])}".strip()
+
+
+def official_line(r, i, name, pos):
+    """one official row as a players.json line"""
+    pf = pf_of(r)
+    return {"id": i, "name": name, "pos": pos, "starter": bool(iv(r.get("starter"))), "min": round(secs(r["minutes"]) / 60, 4),
+            **{f: ((iv(r[c]) if pf is None else pf) if f == "pf" else iv(r[c])) for f, c in STAT}, "pm": iv(r.get("plus_minus")), "src": "nbl"}
+
+
+def positions(players):
+    """{player id: the position in his latest box score that has one}"""
+    out = {}
     for p in sorted(players, key=lambda d: d.get("date") or ""):
         for L in p.get("teams", {}).values():
-            for x in L:
-                if x.get("pos") and x["pos"] != "NA":
-                    pos_of[x["id"]] = x["pos"]
-    for g, eid, team, r, extra in cand:
-        nm, pid = f"{sv(r['first_name'])} {sv(r['family_name'])}".strip(), sv(r["player_id"])
-        i = espn_of.get(pid) or f"nbl-{pid}"
-        L = P[eid]["teams"].get(team, [])
-        T = g["home"] if g["home"]["team"] == team else g["away"]
-        # official fields as they are: the official personal-foul count leaves out offensive fouls (see FIX), but it's
-        # the only count there is for a player ESPN's box score leaves out
-        row = {"id": i, "name": nm, "pos": pos_of.get(i, "NA"), "starter": bool(iv(r.get("starter"))),
-               "min": round(secs(r["minutes"]) / 60, 4), **{f: iv(r[c]) for f, c in STAT}, "pm": iv(r.get("plus_minus")),
-               "src": "nbl"}
-        why = ("ESPN has a line in that team-game the official box doesn't" if extra
-               else "his ESPN id is already in that box score" if any(x["id"] == i for x in L)
-               else "the team's player lines wouldn't add up to its box score"
-               if any(sum(x.get(f, 0) for x in L) + row[f] != T.get(f) for f in SCORING) else "")
-        head = f"{g['date']} {team}: official box has {nm} ({sv(r['minutes'])}, {iv(r['points'])} pts), ESPN's box score does not"
-        if why:
-            res["notes"].append(f"{head} - not added ({why})")
+            out.update({x["id"]: x["pos"] for x in L if x.get("pos") and x["pos"] != "NA"})
+    return out
+
+
+def compare(games, players, off):
+    """This site's NBL27 box scores against the league's. games/players: games.json / players.json lists. -> dict:
+      pairs        our player id -> {'name', 'first', 'family', 'pid'} (official spelling and id)
+      verified     games whose official box score is complete for both teams, with the same final score, every line paired
+      fix_players, fix_teams   figures that differ in those games: the official one is right (a scorer's correction
+                   the league made after ESPN's box score, or ESPN's slip)
+      fouls, secs  same, not listed as corrections: fouls (since December 2026 ESPN's leave out offensive fouls) and
+                   minutes (ESPN gives whole minutes; the official box score has them to the second)
+      add_players  players the official box score has on the floor whom ESPN's leaves out (a few seconds there show as
+                   "-" minutes)
+      score_off    games whose final score differs from a complete official box score (rebuild.py takes the official one)
+      missing      games with no official box score; checked: the others; notes: anything left as it was, and why"""
+    idx, lines, trows = nbl27_index(off), _lines(off), _team_rows(off)
+    P = {p["espnId"]: p for p in players}
+    res = {"pairs": {}, "verified": [], "fix_players": [], "fix_teams": [], "fouls": [], "add_players": [], "secs": [],
+           "score_off": [], "notes": [], "checked": [], "missing": []}
+    todo = []
+    for g in games:
+        eid = g["id"].replace("espn-", "")
+        mid = idx.get((g["date"], frozenset((g["home"]["team"], g["away"]["team"]))))
+        if not mid:
+            res["missing"].append(eid); continue
+        if eid not in P:
             continue
-        res["add_players"].append({"eid": eid, "date": g["date"], "team": team, "official": sv(r["minutes"]), "row": row})
-        res["notes"].append(f"{head} - added from the official box score")
+        res["checked"].append(eid)
+        for T in (g["home"], g["away"]):
+            team = T["team"]
+            mm, unpaired, left = _match_team(P[eid]["teams"].get(team, []), lines.get(mid, {}).get(team, []))
+            for x, r, how in mm:
+                nm = x["name"] if how == "cut" and len(x["name"]) > len(full_name(r)) else full_name(r)
+                first, _, fam = nm.partition(" ") if nm != full_name(r) else (sv(r["first_name"]).strip(), "", sv(r["family_name"]).strip())
+                res["pairs"][x["id"]] = {"name": nm, "first": first, "family": fam, "pid": sv(r["player_id"])}
+            todo.append((g, eid, mid, T, mm, [r for r in unpaired if secs(r["minutes"]) > 0], [x for x in left if x.get("min", 0) > 0]))
+    espn_of = {v["pid"]: k for k, v in res["pairs"].items() if v.get("pid")}
+    pos_of, good = positions(players), {}
+    for g, eid, mid, T, mm, cand, extra in todo:
+        team, L = T["team"], P[eid]["teams"].setdefault(T["team"], [])
+        tag = f"{g['date']} {team}"
+        rows, tot = full(off, mid, team, lines, trows)
+        why = tot if rows is None else ""
+        if not why and tot["pts"] != T["pts"]:
+            why = f"official score {tot['pts']}, this site's {T['pts']}"
+            res["score_off"].append(eid)
+        if not why and extra:
+            why = "ESPN has " + ", ".join(f"{x['name']} ({x.get('min')} min)" for x in extra) + ", the official box does not"
+        add = []
+        for r in cand:
+            i = espn_of.get(sv(r["player_id"])) or f"nbl-{sv(r['player_id'])}"
+            if any(x["id"] == i for x in L):
+                why = why or f"{full_name(r)}: his ESPN id is already in that box score"
+            add.append((r, official_line(r, i, full_name(r), pos_of.get(i, "NA"))))
+        # players ESPN leaves out: with a complete official box score, or when they make our lines add up without it
+        if add and (not why or (not extra and not any(x["id"] == a["id"] for x in L for _, a in add)
+                                and all(sum(x.get(f, 0) for x in L) + sum(a[f] for _, a in add) == T.get(f) for f in SCORING))):
+            for r, a in add:
+                res["add_players"].append({"eid": eid, "date": g["date"], "team": team, "official": sv(r["minutes"]), "row": a})
+        elif add:
+            res["notes"].append(f"{tag}: official box has " + ", ".join(f"{a['name']} ({sv(r['minutes'])}, {a['pts']} pts)" for r, a in add)
+                                + ", ESPN's box score does not - not added")
+        for x, r, how in mm:
+            if secs(r["minutes"]) > 0 and abs(x.get("min", 0) * 60 - secs(r["minutes"])) <= (60 if why else 1e9):
+                res["secs"].append({"eid": eid, "team": team, "id": x["id"], "sec": secs(r["minutes"])})
+            d = {f: (x.get(f, 0), v) for f, v in official_line(r, x["id"], "", "").items() if f in OURS and x.get(f, 0) != v
+                 and not (f == "pm" and sv(r.get("plus_minus")) == "") and not (f == "pf" and pf_of(r) is None)}
+            if why:                                # not complete: only the counts that can't change the score
+                kept = [f for f in d if f not in FIX and f != "pf"]
+                d = {} if kept else d
+                if kept:
+                    res["notes"].append(f"{tag} {x['name']}: official differs in {', '.join(kept)} (not changed)")
+            for f, (ours, v) in d.items():
+                res["fouls" if f == "pf" else "fix_players"].append({"eid": eid, "team": team, "id": x["id"], "name": x["name"],
+                                                                     "field": f, "ours": ours, "official": v})
+        if why:
+            res["notes"].append(f"{tag}: {why} (team totals not changed)")
+            good[eid] = False
+            continue
+        good.setdefault(eid, True)
+        for f, v in tot.items():
+            if T.get(f) != v:
+                res["fouls" if f == "pf" else "fix_teams"].append({"eid": eid, "team": team, "field": f, "ours": T.get(f), "official": v})
+    res["verified"] = sorted(e for e, ok in good.items() if ok)
     return res
 
 
+def docs(off, eid, date, home, away, pairs, players):
+    """A game's games.json row and players.json document from the official box score alone, for a game ESPN has no usable
+    box score for (13 Dec 2026, Perth at South East Melbourne: ESPN has it as final with every line empty). Only when the
+    official box score is complete for both teams -> (g, p, ""), else (None, None, why)."""
+    mid = nbl27_index(off).get((date, frozenset((home, away))))
+    if not mid:
+        return None, None, "no official box score yet"
+    m = (off.get("pbp") or {}).get(mid) or {}
+    ot = len({sv(r["per"]) for r in m.get("periods") or [] if sv(r["per"]).isdigit() and int(r["per"]) > 4})
+    espn_of, pos_of = {v["pid"]: k for k, v in pairs.items() if v.get("pid")}, positions(players)
+    link = {"source": f"https://www.espn.com/nbl/game/_/gameId/{eid}", "src": "nbl"}        # its page; the numbers are the NBL's
+    g = {"id": f"espn-{eid}", "date": date, **link}
+    p = {"espnId": eid, "date": date, "home": home, "away": away, "teams": {}, **link}
+    for side, team in (("away", away), ("home", home)):
+        rows, tot = full(off, mid, team)
+        if rows is None:
+            return None, None, f"{team}: {tot}"
+        on = [r for r in rows if secs(r["minutes"]) > 0]
+        if not on or abs(sum(secs(r["minutes"]) for r in on) - 60 * (200 + 25 * ot)) > 30:
+            return None, None, f"{team}: official minutes don't add up"
+        if "pf" not in tot:
+            return None, None, f"{team}: no official foul counts"
+        g[side] = {"team": team, "min": 200 + 25 * ot, **{f: tot[f] for f, _ in STAT}}
+        ids = [espn_of.get(sv(r["player_id"])) or f"nbl-{sv(r['player_id'])}" for r in on]
+        p["teams"][team] = sorted((official_line(r, i, (pairs.get(i) or {}).get("name") or full_name(r), pos_of.get(i, "NA"))
+                                   for r, i in zip(on, ids)), key=lambda x: (not x["starter"], -x["min"]))
+    return g, p, ""
+
+
 def apply(games, players, cmp):
-    """Apply compare() corrections in place. Returns a list of human-readable change lines."""
+    """Apply compare() corrections in place. Returns a list of human-readable change lines (fouls and seconds of minutes
+    are applied but not listed)."""
     G = {g["id"].replace("espn-", ""): g for g in games}
     P = {p["espnId"]: p for p in players}
+    side = lambda c: next(G[c["eid"]][s] for s in ("home", "away") if G[c["eid"]][s]["team"] == c["team"])
     out = []
-    for c in cmp["fix_players"]:
-        for x in P[c["eid"]]["teams"][c["team"]]:
-            if x["id"] == c["id"]:
-                x[c["field"]] = c["official"]
-        out.append(f"{G[c['eid']]['date']} {c['name']} ({c['team']}) {c['field']} {c['ours']}->{c['official']}")
-    for c in cmp.get("secs") or []:           # minutes to the second (not listed as a change: nothing was wrong)
+    for c in cmp["fix_players"] + cmp["fouls"] + cmp["fix_teams"]:
+        for x in ([x for x in P[c["eid"]]["teams"][c["team"]] if x["id"] == c["id"]] if "id" in c else [side(c)]):
+            x[c["field"]] = c["official"]
+        if c["field"] != "pf":
+            who = f"{c['name']} ({c['team']})" if "id" in c else f"{c['team']} team"
+            out.append(f"{G[c['eid']]['date']} {who} {c['field']} {c['ours']}->{c['official']}")
+    for c in cmp["secs"]:
         for x in P[c["eid"]]["teams"][c["team"]]:
             if x["id"] == c["id"]:
                 x["min"] = round(c["sec"] / 60, 4)
-    for c in cmp["fix_teams"]:
-        g = G[c["eid"]]
-        T = g["home"] if g["home"]["team"] == c["team"] else g["away"]
-        T[c["field"]] = c["official"]
-        out.append(f"{g['date']} {c['team']} team {c['field']} {c['ours']}->{c['official']}")
-    for c in cmp.get("add_players") or []:
+    for c in cmp["add_players"]:
         L, r = P[c["eid"]]["teams"].setdefault(c["team"], []), c["row"]
         if any(x["id"] == r["id"] for x in L):
             continue
         L.append(dict(r))
         out.append(f"{c['date']} {r['name']} ({c['team']}) added from the official box score: {c['official']}, {r['pts']} pts, "
                    f"{r['pm']:+d} (ESPN's box score leaves him out)")
+    for eid in cmp["verified"]:                    # nothing left that doesn't add up
+        P[eid].pop("mismatch", None)
     return out
 
 

@@ -33,8 +33,12 @@ SRC = "https://nbl.com.au/ (the NBL's play-by-play)"
 
 
 def per_no(a):
+    """period number: 1-4, overtimes 5, 6, ... (period_type 'overtime'; the feed has numbered them 1, 2, ..., 5, 6, ...
+    and, since late in 2026, 11, 12, ...)"""
     p = int(a["per"])
-    return 4 + p if a.get("pt") == "overtime" else p
+    if p <= 4 and a.get("pt") != "overtime":
+        return p
+    return 4 + (p - 10 if p > 10 else p - 4 if p > 4 else p)
 
 
 def half(a):

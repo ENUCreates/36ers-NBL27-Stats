@@ -31,10 +31,7 @@ MIN_TOL = 5          # seconds
 NBL_SRC = "https://nbl.com.au/ (the NBL's play-by-play)"
 
 
-def per_no(a):
-    """period number: 1-4, overtimes 5, 6, ... (the feed numbers overtimes 1, 2, ... with period_type 'overtime')"""
-    p = int(a["per"])
-    return 4 + p if a.get("pt") == "overtime" else p
+per_no = NS.per_no         # period number: 1-4, overtimes 5, 6, ...
 
 
 def plen(p):
@@ -191,7 +188,7 @@ def check(m, S, probs, nper, site=None):
                 psec[p] += s
                 ppm[p] += f["pts"] - a["pts"]
         for p in m["players"]:
-            if p["team"] != t:
+            if p["team"] != t or p.get("min") is None:       # None: the official list left him out (fill() below)
                 continue
             bs = dur(p.get("min"))
             if abs(psec.get(p["pid"], 0) - bs) > MIN_TOL:
@@ -200,6 +197,22 @@ def check(m, S, probs, nper, site=None):
                 why.append(f"{p['name']} {ppm.get(p['pid'], 0):+d}, official {int(p['pm']):+d}")
         res[t] = why
     return res
+
+
+def fill(m):
+    """Minutes and +/- for players the feed's official list left out (official.absent gives them with 'min' None), read
+    off the play-by-play: only for a team whose play-by-play otherwise reproduces the official box score exactly (five
+    on the floor throughout, everyone else's minutes and +/-). -> {player id: (seconds, +/-)}"""
+    want = {p["pid"]: p["team"] for p in m["players"] if p.get("min") is None}
+    if not want or not m.get("plays"):
+        return {}
+    S, probs, nper = stints(m)
+    why, out = check(m, S, probs, nper), {}
+    for pid, t in want.items():
+        if not why.get(t):
+            mine = [s for s in S if s[0] == t and pid in s[1]]
+            out[pid] = (int(round(sum(s[2] for s in mine))), sum(s[3]["pts"] - s[4]["pts"] for s in mine))
+    return out
 
 
 def site_ok(units, team, g, pdoc):

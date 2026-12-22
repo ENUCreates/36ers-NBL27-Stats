@@ -18,6 +18,12 @@ however old, is picked up. Steps:
      rather than a player (official.team_line: e.g. the ball tipped into a team's basket by an opponent), those baskets
      are added to that team's totals and the game is checked again; it is published only if it then passes every check
      (meta status "teamBaskets" lists them).
+     A game ESPN has no usable box score for (every line empty, or figures that don't add up), or whose final score
+     differs from the league's, is built from the NBL's official box score alone when that is complete (official.docs;
+     meta status "fromOfficial" lists them); it's held only if neither is usable.
+     Everywhere else the official box score, where complete, settles every figure (official.compare): points and
+     shooting too, as the league corrects some games after ESPN's box score is out. A game checked against it last run
+     that can't be this run (the NBL's API is down, or drops a game's lines for a while) keeps last run's box score.
   6. Safety: a previously published game that ESPN no longer lists is kept, with a warning. If fewer than
      90% of the previously published games come back, nothing is written at all.
   7. Write data/*.json + data/meta.json and print a change report (also stored in meta.status.changes).
@@ -81,6 +87,20 @@ def verify(g, p, j):
     return probs
 
 
+def keep_verified(new, prev, prev_by, prev_off, now_ok):
+    """Put last run's games.json row and players.json document back for each game that was checked against a complete
+    official box score last run and isn't in now_ok (this run's). -> [game names]"""
+    was = prev_off.get("verified")
+    old = {g["id"].replace("espn-", ""): g for g in prev["games"]}
+    out = []
+    for eid in sorted((set(was) if was is not None else set(old)) - now_ok):
+        g = old.get(eid)
+        if g and key(g) in new["games"] and eid in prev_by["players"]:
+            new["games"][key(g)], new["players"][eid] = g, prev_by["players"][eid]
+            out.append(f"{g['date']} {g['away']['team']} at {g['home']['team']}")
+    return out
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "."
     settle = float(sys.argv[2]) if len(sys.argv) > 2 else 8.0
@@ -118,7 +138,7 @@ def main():
     prev_games = {key(g): g for g in prev["games"]}
     prev_by = {c: {d.get("espnId"): d for d in prev[c]} for c in COLS[1:]}
 
-    ok_ids = []
+    ok_ids, failed = [], {}              # failed: games ESPN's box score can't give (built from the official one below)
     tlines, tl_notes = None, []          # official team-credited baskets, read only if a game needs them (step 5)
     for eid, e, date, home, away in todo:
         try:
@@ -147,7 +167,7 @@ def main():
                 tl_notes.append(f"{date} {away} at {home}: {tm} {x['pts']} pts ({x['fgm']} FG, {x['tpm']} 3P, {x['ftm']} FT) "
                                 f"credited to the team, not a player, in the official box score - counted in its team totals")
         except Exception as ex:
-            held.append(f"{date} {away} at {home}: {ex}")
+            failed[eid] = (date, home, away, f"KeyError {ex}" if isinstance(ex, KeyError) else str(ex))
             k = (date, frozenset((home, away)))
             if k in prev_games:
                 new["games"][k] = prev_games[k]
@@ -198,12 +218,12 @@ def main():
         sys.exit(2)
 
     # Official NBL box scores (official.py: the NBL's own API, same day; nblR on GitHub for earlier seasons): the
-    # official spelling of every player's name, and a few counting fields where ESPN's box score differs from the
-    # league's (assists, turnovers, steals, blocks, rebounds and team rebound splits). Scoring, minutes and +/- are only
-    # compared, never changed. A player the official box score has on the floor but ESPN's leaves out (a few seconds
-    # show as "-" minutes there) is added with his official line. If the official data can't be read, the
-    # corrections, added lines and spellings from the previous run are reused.
+    # official spelling of every player's name, and the league's figure wherever ESPN's box score differs from a complete
+    # official one (official.compare). A player the official box score has on the floor but ESPN's leaves out (a few
+    # seconds show as "-" minutes there) is added with his official line. If the official data can't be read, the
+    # games checked last run stay exactly as they were.
     prev_off = (meta.get("status") or {}).get("official") or {}
+    prev_from = [x.split(":")[0] for x in (meta.get("status") or {}).get("fromOfficial") or []]
     off_status = {}
     import nbl_lineups as NL
     import nbl_shots as NS
@@ -211,27 +231,36 @@ def main():
     import nbl_periods as NP
     pe_rep = []
     lu_rep, lu_n, sh_rep, ev_rep = [], {}, [], []
-    off_ok = False
+    off_ok, from_off, kept = False, [], []
     try:
         import official as O
         os.environ["NBL_OFFICIAL_CACHE"] = os.path.join(tmp, "official")
         off = O.load(os.environ["NBL_OFFICIAL_CACHE"])
-        glist, plist = list(new["games"].values()), list(new["players"].values())
+        lists = lambda: (list(new["games"].values()), list(new["players"].values()))
+        glist, plist = lists()
         cmp = O.compare(glist, plist, off)
-        fixes = O.apply(glist, plist, cmp)
-        # a game whose official team totals the NBL's feed doesn't have this run (it drops them for a while at times):
-        # last run's team corrections stay, where ESPN still has the value that was corrected
-        miss = {tuple(x) for x in cmp.get("no_team_totals") or []}
+        # games ESPN's box score can't give, or gives with another final score: from the official box score alone
         G_ = {g["id"].replace("espn-", ""): g for g in glist}
-        for c in prev_off.get("fixes") or []:
-            if "id" in c or (c["eid"], c["team"]) not in miss or c["eid"] not in G_:
+        for eid in cmp["score_off"]:
+            g = G_[eid]
+            failed.setdefault(eid, (g["date"], g["home"]["team"], g["away"]["team"], "ESPN's final score differs from the NBL's"))
+        for eid, (date, home, away, why) in sorted(failed.items(), key=lambda kv: kv[1]):
+            g, p, no = O.docs(off, eid, date, home, away, cmp["pairs"], plist)
+            if g is None:
+                held.append(f"{date} {away} at {home}: {why}; official box score: {no}")
                 continue
-            g = G_[c["eid"]]
-            T = g["home"] if g["home"]["team"] == c["team"] else g["away"]
-            if T.get(c["field"]) == c["ours"]:
-                T[c["field"]] = c["official"]
-                cmp["fix_teams"].append(c)
-                fixes.append(f"{g['date']} {c['team']} team {c['field']} {c['ours']}->{c['official']} (last run's official figure)")
+            new["games"][key(g)], new["players"][eid] = g, p
+            from_off.append(f"{date} {away} at {home}: from the NBL's official box score (ESPN: {why})")
+        # a game checked against a complete official box score last run but not this run (the feed drops a game's lines
+        # for a while at times): last run's box score stays
+        glist, plist = lists()
+        cmp = O.compare(glist, plist, off)
+        kept = keep_verified(new, prev, prev_by, prev_off, set(cmp["verified"]))
+        if kept:
+            glist, plist = lists()
+            cmp = O.compare(glist, plist, off)
+            warnings += [f"{t}: the NBL's box score isn't complete this run - last run's kept" for t in kept]
+        fixes = O.apply(glist, plist, cmp)
         # lineups: the NBL's own play-by-play wherever it reproduces the official box score (every substitution is
         # recorded there); the ESPN-based solve built above stays for any other team-game
         lu_rep, lu_n = NL.apply(new["lineups"], glist, plist, off, cmp["pairs"], O.nbl27_index(off), prev_by["lineups"])
@@ -250,7 +279,7 @@ def main():
             names.setdefault(i, n)          # keep spellings learned from games the official files no longer list
         off_ok = True
         off_status = {"games": len(cmp["checked"]), "pending": len(cmp["missing"]), "names": names,
-                      "fixes": cmp["fix_players"] + cmp["fix_teams"], "added": cmp["add_players"], "applied": fixes,
+                      "verified": sorted(set(cmp["verified"]) | set(kept)), "applied": fixes, "fouls": len(cmp["fouls"]),
                       "notes": cmp["notes"]}
     except Exception as ex:
         warnings.append(f"official NBL box scores unavailable ({ex}); previous official corrections reused")
@@ -263,38 +292,11 @@ def main():
         ev_rep = ["official data unavailable: last run's NBL play-by-play events kept"]
         lu_rep = ["official data unavailable: last run's NBL play-by-play lineups kept"]
         sh_rep = ["official data unavailable: last run's NBL play-by-play shots kept"]
-        off_status = {k: prev_off.get(k) for k in ("games", "pending", "names", "fixes", "added", "applied", "notes")}
+        off_status = {k: prev_off.get(k) for k in ("games", "pending", "names", "verified", "applied", "fouls", "notes")}
         off_status["error"] = str(ex)[:300]
-        G_ = {g["id"].replace("espn-", ""): g for g in new["games"].values()}
-        for c in prev_off.get("fixes") or []:      # re-apply only where ESPN still has the value we corrected
-            g = G_.get(c["eid"])
-            if not g:
-                continue
-            if "id" in c:
-                for x in (new["players"].get(c["eid"]) or {}).get("teams", {}).get(c["team"], []):
-                    if x["id"] == c["id"] and x.get(c["field"]) == c["ours"]:
-                        x[c["field"]] = c["official"]
-            else:
-                T = g["home"] if g["home"]["team"] == c["team"] else g["away"]
-                if T.get(c["field"]) == c["ours"]:
-                    T[c["field"]] = c["official"]
-        # minutes to the second (the official box score's): keep last run's where ESPN's whole minutes still agree
-        for eid, d in new["players"].items():
-            pv = (prev_by["players"].get(eid) or {}).get("teams") or {}
-            for team, L in (d.get("teams") or {}).items():
-                old = {x["id"]: x.get("min") for x in pv.get(team, [])}
-                for x in L:
-                    m = old.get(x["id"])
-                    if isinstance(m, float) and abs(m - (x.get("min") or 0)) <= 0.51:
-                        x["min"] = m
-        for c in prev_off.get("added") or []:      # re-add only where ESPN's box score still leaves the player out
-            g, r = G_.get(c["eid"]), c["row"]
-            L = ((new["players"].get(c["eid"]) or {}).get("teams") or {}).get(c["team"])
-            if not g or L is None or any(x["id"] == r["id"] for x in L):
-                continue
-            T = g["home"] if g["home"]["team"] == c["team"] else g["away"]
-            if all(sum(x.get(f, 0) for x in L) + r.get(f, 0) == T.get(f) for f in ("pts", "fgm", "fga", "tpm", "tpa", "ftm", "fta")):
-                L.append(dict(r))
+        # every game already checked against the official box score keeps last run's; the rest are ESPN's as they are
+        keep_verified(new, prev, prev_by, prev_off, set())
+        held += [f"{d} {a} at {h}: {w}" for d, h, a, w in failed.values()]
     if off_status.get("names"):
         O_names = off_status["names"]
         import official as O
@@ -321,11 +323,12 @@ def main():
                 != json.dumps(prev_by[c][i].get("teams"), sort_keys=True))
         if n:
             changes.append(f"{c}: {n} game(s) updated")
-    for c in off_status.get("added") or []:
-        pv = ((prev_by["players"].get(c["eid"]) or {}).get("teams") or {}).get(c["team"], [])
-        if not any(x["id"] == c["row"]["id"] for x in pv):
-            changes.append(f"added from the official box score: {c['date']} {c['row']['name']} ({c['team']}, {c['official']}) - "
-                           f"ESPN's box score leaves him out")
+    changes += [x for x in from_off if not any(x.startswith(h) for h in prev_from)]
+    for eid, d in new["players"].items():
+        pv = {(t, x["id"]) for t, L in ((prev_by["players"].get(eid) or {}).get("teams") or {}).items() for x in L}
+        for t, L in d["teams"].items():
+            changes += [f"added from the official box score: {d['date']} {x['name']} ({t}, {x['min']:.2f} min) - ESPN's box score leaves him out"
+                        for x in L if pv and x.get("src") == "nbl" and (t, x["id"]) not in pv]
 
     data = {"games": sorted(new["games"].values(), key=lambda g: (g["date"], g["id"]))}
     for c in COLS[1:]:
@@ -336,10 +339,11 @@ def main():
               source="ESPN box scores, checked against the NBL's official box scores; lineups, shots, rotations, clutch "
                      "and assists from the NBL's own play-by-play (ESPN's where it doesn't add up); full rebuild once a day",
               games=len(data["games"]), changes=changes[:60])
-    if tl_notes:
-        st["teamBaskets"] = tl_notes
-    else:
-        st.pop("teamBaskets", None)
+    for k, v in (("teamBaskets", tl_notes), ("fromOfficial", from_off)):
+        if v:
+            st[k] = v
+        else:
+            st.pop(k, None)
     if off_status:
         st["official"] = {**{k: v for k, v in off_status.items() if v is not None}, "checkedAt": nowiso}
     else:
