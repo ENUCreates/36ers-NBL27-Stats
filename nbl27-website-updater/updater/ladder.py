@@ -26,6 +26,9 @@ the same API official.py reads). Deterministic: a fixed random seed, so the same
      data/games.json (ESPN hasn't published the box score, or a check held it) is not simulated: its result counts with
      the NBL's own score (status "nblResults"; the game's "scoreFrom": "nbl"). The team strengths use box scores only,
      so they take the game in when its box score arrives.
+     A game the NBL has called off without a result ("postponed": true, the page's label) is still to be played: it
+     stays in the simulation, isn't the current round's, and has who's available worked out as for a game after all
+     the others until the NBL gives it a new date.
      Ladder order in each run: wins, then wins between the tied teams, then points difference in those games, then
      overall points difference.
   5. Projected record = the average wins, rounded so the ladder still adds up (largest remainder).
@@ -55,6 +58,7 @@ DECAY = 0.85                            # weight of a past season per year back
 TAU_PRIOR, TAU_LOGSD = 4.25, 0.35       # spread of true team strength in a typical NBL season (pts per game)
 HCA_MU, HCA_SD = 2.5, 1.5               # prior for the home edge (pts)
 TAUS = np.arange(1.5, 9.01, 0.25)
+CALLED_OFF = {"cancelled", "canceled", "postponed", "abandoned"}     # the NBL API's match_status for a game not played
 
 
 def load(root, name):
@@ -78,8 +82,17 @@ def fixture():
         hs, as_ = O.sv(m.get("home_score")), O.sv(m.get("away_score"))
         if r["status"] == "complete" and hs.isdigit() and as_.isdigit() and hs != as_:
             r["nblScore"] = [int(hs), int(as_)]          # the NBL's own final score (home, away)
+        r["postponed"] = r["status"] in CALLED_OFF       # called off, no result: to be played on a date to come
         out.append(r)
-    return sorted(out, key=lambda r: r["start"])
+    return sorted(drop_replaced(out), key=lambda r: r["start"])
+
+
+def drop_replaced(fx):
+    """The fixture without a postponed game the NBL has put back in as a new match (a new date on the same match simply
+    isn't postponed any more): both clubs already have a full season of other games."""
+    n = collections.Counter(t for r in fx if not r["postponed"] for t in (r["home"], r["away"]))
+    full = max(n.values(), default=0)
+    return [r for r in fx if not r["postponed"] or min(n[r["home"]], n[r["away"]]) < full]
 
 
 def started(r, now_utc):
@@ -292,7 +305,10 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
     for g in games:
         for s in ("home", "away"):
             tdates[g[s]["team"]].append(g["date"])
-    ADJ = AV.adjust(V, injuries, sched, tdates)
+    # a postponed game has no date yet: worked out as for a game after all the others (and never as the next one)
+    sched.sort(key=lambda r: r.get("postponed", False))
+    end = {"date": max(r["date"] for r in fx), "round": max(r["round"] or 0 for r in fx)}
+    ADJ = AV.adjust(V, injuries, [{**r, **end} if r.get("postponed") else r for r in sched], tdates)
     adjd = np.array([a["h"][0] - a["a"][0] for a in ADJ], float)
     sh = np.array([ix[r["home"]] for r in sched], int); sa = np.array([ix[r["away"]] for r in sched], int)
     wins = np.tile(np.array([W[t] for t in TEAMS], float), (SIMS, 1))
@@ -413,6 +429,8 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
             e["edge"] = VE[r["id"]]             # share of the home edge at this venue (left out where it is all of it)
         g = match_of.get(k)
         pg = prev_g.get(r["id"])
+        if r.get("postponed") and not g:
+            e["postponed"] = True
         if g or r["id"] in res_ids:
             if g:
                 e["hs"], e["as"] = g["home"]["pts"], g["away"]["pts"]
@@ -452,7 +470,7 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
     status["tips"] = rec
     status["injuries"] = {"listRead": ((injuries or {}).get("status") or {}).get("listRead"), "bGS": AV.B_GS, "bRepl": AV.B_REPL,
                           "k": AV.K, "since": "2026-11-08"}
-    status["currentRound"] = next((e["round"] for e in out_games if e.get("hs") is None), None)
+    status["currentRound"] = next((e["round"] for e in out_games if e.get("hs") is None and not e.get("postponed")), None)
     return {"status": status, "teams": teams, "games": out_games}
 
 
@@ -477,7 +495,8 @@ def main():
     tp = st["tips"]
     print(f"ladder: {st['gamesPlayed']} games played, {st['gamesLeft']} simulated {SIMS:,} times; home edge "
           f"{st['homeEdge']:+.2f}; " + ", ".join(f"{t['pos']}. {t['team']} {t['proj'][0]}-{t['proj'][1]}" for t in doc["teams"])
-          + f"; tips right: live {tp['live'][0]}/{tp['live'][1]}, back-tested {tp['backtest'][0]}/{tp['backtest'][1]}")
+          + f"; tips right: live {tp['live'][0]}/{tp['live'][1]}, back-tested {tp['backtest'][0]}/{tp['backtest'][1]}"
+          + "".join(f"; postponed, no new date yet: {e['away']} at {e['home']} ({e['date']})" for e in doc["games"] if e.get("postponed")))
 
 
 if __name__ == "__main__":

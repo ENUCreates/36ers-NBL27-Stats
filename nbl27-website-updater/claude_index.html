@@ -529,6 +529,8 @@ table.heat tbody tr:hover td.h{background:color-mix(in srgb,var(--accent) calc(v
 .mtip.ok{color:var(--good)}
 .mtip.no{color:var(--bad)}
 .mtip.none{color:var(--muted);font-weight:500}
+.mtip.pp{color:var(--warn)}
+.mwhen s{color:var(--muted);text-decoration-thickness:1px}
 @media (max-width:760px){.mrow{grid-template-columns:minmax(0,1fr);gap:8px}.mtip{text-align:left}.mup{grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);gap:8px}.mside .nm .lg{display:none}.mside .nm .sh{display:inline}}
 /* Matchup facts: click a game in the round-by-round tips to open the facts behind its percentage */
 .mrow.clk{cursor:pointer}
@@ -2950,7 +2952,8 @@ function renderLadder(){
 
 // ---- Round-by-round tips (games in data/ladder.json): every game still to play has the chance the home team wins and
 // the expected margin from the ladder's model; every game played keeps the tip made before it ("live"), or a
-// back-tested tip (the model fitted on only the games before that day) for games played before tips were kept.
+// back-tested tip (the model fitted on only the games before that day) for games played before tips were kept. A game
+// the NBL called off ("postponed" in ladder.json, until it has a new date) is labelled so where its tip would be.
 let lround=null;
 const utc=iso=>new Date(/Z$|[+-]\d\d:?\d\d$/.test(iso)?iso:iso+"Z");
 function tipRow(g){
@@ -2962,7 +2965,8 @@ function tipRow(g){
     const p=g.pHome??0.5,fh=p>=0.5,pp=Math.round(100*p),fav=fh?g.home:g.away;
     hc=fh?"fav":"";ac=fh?"":"fav";
     mid=`<div><div class="wbar" title="Chance of winning: ${disp(g.home)} ${pp}%, ${disp(g.away)} ${100-pp}%"><i class="${fh?"f":"u"}" style="width:${pp}%"></i><i class="${fh?"u":"f"}" style="width:${100-pp}%"></i></div><div class="wpct"><span>${pp}%</span><span>${100-pp}%</span></div></div>`;
-    tip=`<div class="mtip">${cc(fav)} by ${Math.max(1,Math.round(Math.abs(g.margin??0)))}<span class="sub">${Math.max(pp,100-pp)}% chance</span></div>`;
+    tip=g.postponed?`<div class="mtip pp">Postponed<span class="sub">New date TBC</span></div>`
+      :`<div class="mtip">${cc(fav)} by ${Math.max(1,Math.round(Math.abs(g.margin??0)))}<span class="sub">${Math.max(pp,100-pp)}% chance</span></div>`;
   }else{
     const hw=g.hs>g.as;hc=hw?"win":"";ac=hw?"":"win";
     mid=`<div class="mscore"><b class="${hw?"w":""}">${g.hs}</b><span>–</span><b class="${hw?"":"w"}">${g.as}</b></div>`;
@@ -2972,7 +2976,7 @@ function tipRow(g){
     else tip=`<div class="mtip none">No tip</div>`;
   }
   const open=mxOpen.has(g.id);
-  return `<div class="mrow clk" role="button" tabindex="0" aria-expanded="${open}" data-id="${g.id}" title="Show the matchup facts"><div class="mwhen"><b>${day} · ${tm}</b>${g.venue||""}</div><div class="mup">${side(g.home,"home "+hc)}${mid}${side(g.away,"away "+ac)}</div>${tip.replace(/<\/div>$/,`<span class="chev" aria-hidden="true">▾</span></div>`)}</div><div class="mx" id="mx-${g.id}" ${open?"":"hidden"}></div>`;
+  return `<div class="mrow clk" role="button" tabindex="0" aria-expanded="${open}" data-id="${g.id}" title="Show the matchup facts"><div class="mwhen"><b>${g.postponed?`<s>${day} · ${tm}</s>`:`${day} · ${tm}`}</b>${g.venue||""}</div><div class="mup">${side(g.home,"home "+hc)}${mid}${side(g.away,"away "+ac)}</div>${tip.replace(/<\/div>$/,`<span class="chev" aria-hidden="true">▾</span></div>`)}</div><div class="mx" id="mx-${g.id}" ${open?"":"hidden"}></div>`;
 }
 function renderTips(){
   const box=document.getElementById("rtips"),pk=document.getElementById("rndpicker"),rec=document.getElementById("tiprec");if(!box)return;
@@ -2986,8 +2990,8 @@ function renderTips(){
   const T=S.tips||{},rc=x=>{x=x||[0,0];return `<b>${x[0]} of ${x[1]}</b>${x[1]?` (${Math.round(100*x[0]/x[1])}%)`:""}`};
   rec.innerHTML=`<span>Tips right · live ${rc(T.live)}</span><span>back-tested ${rc(T.backtest)}</span><span>Home team on the left · times in your time zone</span>`;
   const R=G.filter(g=>g.round===lround).sort((a,b)=>a.start<b.start?-1:1),ds=R.map(g=>g.date).sort();
-  const done=R.filter(g=>g.hs!=null&&g.tip),okN=done.filter(g=>g.tip.ok).length,left=R.filter(g=>g.hs==null).length;
-  box.innerHTML=`<div class="rhead"><span>Round ${lround}</span><span class="mut">${dShort(ds[0])}${ds[ds.length-1]!==ds[0]?" – "+dShort(ds[ds.length-1]):""} · ${R.length} game${R.length===1?"":"s"}${left&&left<R.length?` · ${left} to play`:""}</span>${done.length?`<span class="mut">${okN} of ${done.length} tips right</span>`:""}</div>`+R.map(tipRow).join("");
+  const done=R.filter(g=>g.hs!=null&&g.tip),okN=done.filter(g=>g.tip.ok).length,off=R.filter(g=>g.hs==null&&g.postponed).length,left=R.filter(g=>g.hs==null).length-off;
+  box.innerHTML=`<div class="rhead"><span>Round ${lround}</span><span class="mut">${dShort(ds[0])}${ds[ds.length-1]!==ds[0]?" – "+dShort(ds[ds.length-1]):""} · ${R.length} game${R.length===1?"":"s"}${left&&left<R.length?` · ${left} to play`:""}${off?` · ${off} postponed`:""}</span>${done.length?`<span class="mut">${okN} of ${done.length} tips right</span>`:""}</div>`+R.map(tipRow).join("");
   box.querySelectorAll(".mrow.clk").forEach(r=>{const go=()=>toggleMX(r.dataset.id);r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   R.forEach(g=>{if(mxOpen.has(g.id))drawMX(g)});
 }
@@ -3061,7 +3065,7 @@ async function drawMX(g){
   }
   // what this view is: today's facts, or the facts as they stood before a played game
   const asof=m.asOf?new Date(m.asOf.length>10?m.asOf:m.asOf+"T00:00:00").toLocaleDateString("en-AU",{day:"numeric",month:"short"}):"";
-  const head=m.state==="pre"?`<p class="mxnote">Facts as of ${asof}, refreshed every morning. Strength, home court, shooting luck and who's available are in the percentage. Rest isn't: it made no measurable difference in 1,466 NBL games since 2015.</p>`
+  const head=m.state==="pre"?`<p class="mxnote">${g.postponed?"Postponed, no new date yet: rest before the game isn't known, and players due back are counted as back. ":""}Facts as of ${asof}, refreshed every morning. Strength, home court, shooting luck and who's available are in the percentage. Rest isn't: it made no measurable difference in 1,466 NBL games since 2015.</p>`
     :m.state==="frozen"?`<p class="mxnote">The facts as they stood before the game (${asof}), when it was tipped.</p>`
     :`<p class="mxnote">Back-tested: the model and numbers use only the games before ${asof}. The injury list wasn't kept then.</p>`;
   box.innerHTML=`${recap}${rc?`<h4 class="pre">Before the game</h4>`:""}${head}<div class="mx-grid"><div><h4>Why ${c(p>=0.5?H:A)} ${pp}%</h4>${why}<h4>Key facts</h4>${facts||`<p class="mxnote">No standout facts.</p>`}</div>

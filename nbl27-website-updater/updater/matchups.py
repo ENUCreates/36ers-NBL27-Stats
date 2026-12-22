@@ -196,9 +196,10 @@ def ratings_then(M, TEAMS):
 
 
 def rest(fx, g, team):
-    """Days since this team's previous game before this one, and how many games in a row it has been away/at home."""
-    prior = [x for x in fx if x["start"] < g["start"] and team in (x["home"], x["away"])]
-    if not prior:
+    """Days since this team's previous game before this one, and how many games in a row it has been away/at home.
+    A postponed game (ladder.py) wasn't played, so it's nobody's previous game, and has no date to count from itself."""
+    prior = [x for x in fx if x["start"] < g["start"] and team in (x["home"], x["away"]) and not x.get("postponed")]
+    if not prior or g.get("postponed"):
         return {"days": None}
     last = prior[-1]
     days = (datetime.date.fromisoformat(g["date"]) - datetime.date.fromisoformat(last["date"])).days
@@ -211,6 +212,18 @@ def rest(fx, g, team):
             break
     return {"days": days, "last": last["date"], "lastVs": last["away"] if last["home"] == team else last["home"],
             "lastHome": last["home"] == team, "run": run}
+
+
+def rest_facts(H, A, rH, rA):
+    """The rest-and-travel facts from both teams' rest()."""
+    nH, nA, F = SHORT.get(H, H), SHORT.get(A, A), []
+    if rH["days"] is not None and rA["days"] is not None and (min(rH["days"], rA["days"]) <= 1 or abs(rH["days"] - rA["days"]) >= 3):
+        d_ = lambda r: f"{r['days']} day{'s' if r['days'] != 1 else ''}"
+        F.append({"k": "rest", "t": f"Rest: {nH} last played {dshort(rH['last'])} ({d_(rH)} before), {nA} {dshort(rA['last'])} ({d_(rA)})."
+                  + (" Back-to-back for " + " and ".join(SHORT.get(t, t) for t, r in ((H, rH), (A, rA)) if r["days"] <= 1) + "." if min(rH["days"], rA["days"]) <= 1 else "")})
+    if rA["days"] is not None and rA["run"] >= 3:
+        F.append({"k": "rest", "t": f"{poss(nA)} {ordn(rA['run'])} straight away game."})
+    return F
 
 
 def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m=None):
@@ -349,12 +362,7 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
         F.append({"k": "form", "t": txt})
     # 6. rest (not in the %)
     rH, rA = rest(fx, g, H), rest(fx, g, A)
-    if rH["days"] is not None and rA["days"] is not None and (min(rH["days"], rA["days"]) <= 1 or abs(rH["days"] - rA["days"]) >= 3):
-        d_ = lambda r: f"{r['days']} day{'s' if r['days'] != 1 else ''}"
-        F.append({"k": "rest", "t": f"Rest: {nH} last played {dshort(rH['last'])} ({d_(rH)} before), {nA} {dshort(rA['last'])} ({d_(rA)})."
-                  + (" Back-to-back for " + " and ".join(SHORT.get(t, t) for t, r in ((H, rH), (A, rA)) if r["days"] <= 1) + "." if min(rH["days"], rA["days"]) <= 1 else "")})
-    if rA["days"] is not None and rA["run"] >= 3:
-        F.append({"k": "rest", "t": f"{poss(nA)} {ordn(rA['run'])} straight away game."})
+    F += rest_facts(H, A, rH, rA)
     # 7. home and away records
     if sh["gp"] and sa["gp"]:
         hw, aw = sh["home"], sa["away"]
@@ -430,7 +438,7 @@ def build(root):
     for x in fx:
         pv = prev.get(x["id"])
         if x.get("hs") is None:
-            if pv and pv.get("state") == "pre" and (x.get("start") or "9") <= now_utc:
+            if pv and pv.get("state") == "pre" and (x.get("start") or "9") <= now_utc and not x.get("postponed"):
                 # tipped off but not in this site's data yet: the facts as they stood before tip-off stand, with both
                 # teams' numbers of that day (as ladder.py keeps the tip)
                 out[x["id"]] = pv if pv.get("teams") else dict(pv, teams={t: prev_teams.get(t) for t in (x["home"], x["away"])})
