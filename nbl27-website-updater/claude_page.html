@@ -201,6 +201,8 @@ select option{background:var(--panel);color:var(--ink)}
 .sc-pick select{padding-left:12px;border:1px solid var(--line);height:var(--ctl);border-radius:10px;background-color:var(--field);max-width:100%}
 .pmin input{width:4.4em;height:calc(var(--ctl) - 10px);padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:600 13px/1 var(--body)}
 span.pmin{padding-right:6px;cursor:default}
+.pmin input{appearance:textfield;-moz-appearance:textfield}
+.pmin input::-webkit-inner-spin-button,.pmin input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .selbtn{appearance:none;display:inline-flex;align-items:center;height:calc(var(--ctl) - 2px);padding:0 30px 0 4px;border:0;border-radius:9px;background:transparent var(--chev) no-repeat right 9px center/16px;color:var(--ink);font:600 13px/1 var(--body);white-space:nowrap;cursor:pointer}
 .pmin:has(:focus-visible),.imp-f:has(:focus-visible),.hc-pick:has(:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 :is(.pmin,.imp-f,.hc-pick) :focus-visible{outline:0}
@@ -280,6 +282,7 @@ input[type="checkbox"]:disabled{cursor:default}
 /* set by the page: ov = wider than its box (soft edge while there's more to the right), fit = all of it shows, so its
    header row can stay in view while the page scrolls */
 .scroll.ov:not(.end){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),rgba(0,0,0,.22));mask-image:linear-gradient(90deg,#000 calc(100% - 26px),rgba(0,0,0,.22))}
+.scroll.ov{padding-bottom:10px}
 .scroll.fit{overflow:visible}
 .scroll.fit>table>thead>tr:last-child>th{position:sticky;top:var(--stick);z-index:4}
 .panel.scroll.fit>table>thead>tr:first-child>:first-child{border-top-left-radius:calc(var(--r) - 1px)}
@@ -321,7 +324,8 @@ h3 img.logo,h3 .code{margin-right:9px}
 
 /* ---- tables ---- */
 table{width:100%;border-collapse:separate;border-spacing:0}
-th,td{padding:5px 11px;height:42px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-soft)}
+table{--cp:11px}
+th,td{padding:5px var(--cp);height:42px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-soft)}
 th{height:38px;padding-block:8px;background:var(--bg);color:var(--muted);font:600 12.5px/1.2 var(--body);vertical-align:bottom;border-bottom-color:var(--line)}
 td{font-size:13.5px;transition:background-color .1s}
 @media (prefers-reduced-motion:reduce){td{transition:none}}
@@ -334,7 +338,7 @@ th button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-r
 th.grp{height:auto;padding:12px 10px 0;border-bottom:0;color:var(--ink);font-weight:650;text-align:center}
 th.grp::after{content:"";display:block;height:1px;margin-top:9px;background:var(--line)}
 thead tr:has(.grp) th:not(.grp){height:auto;padding-block:0;border-bottom:0}
-@container view (max-width:1240px){th,td{padding-inline:7px}}
+@container view (max-width:1240px){table{--cp:7px}}
 td.tm,th.tm{position:sticky;left:0;z-index:2;text-align:left;background:var(--bg)}
 .scroll.fit>table>thead>tr:last-child>th.tm{z-index:5}
 .scroll.ov td.tm,.scroll.ov th.tm{box-shadow:1px 0 0 var(--line-soft)}
@@ -347,15 +351,14 @@ td.tm>button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;borde
 .sh{display:none}
 .lpos{flex:none;display:inline-block;width:19px;margin-right:11px;color:var(--faint);font:600 13px/1 var(--body);text-align:right}
 .sep{border-left:1px solid var(--line-soft)}
-:is(th,td):has(+.sep){padding-right:14px}
+:is(th,td):has(+.sep){padding-right:calc(var(--cp) + 5px)}
 td.tl,th.tl{text-align:left}
 td.ma{color:var(--muted)}
 td.up{color:var(--good)}td.dn{color:var(--bad)}
 /* top three and bottom three: the number on a soft pill */
-.q{display:inline-block;margin:0 -8px 0 0;padding:5px 8px;border-radius:7px;line-height:1.1}
+.q{--qp:min(8px,calc(var(--cp,9px) - 1px));display:inline-block;margin:0 calc(-1*var(--qp)) 0 0;padding:5px var(--qp);border-radius:7px;line-height:1.1}
 .hi .q,.q.hi{background:var(--good-bg);color:var(--good-ink);font-weight:650}
 .lo .q,.q.lo{background:var(--bad-bg);color:var(--bad-ink);font-weight:650}
-@container view (max-width:1240px){.q{margin-right:-6px;padding-inline:6px}}
 /* the 36ers' own row in a table of clubs */
 tr.us>td{background:var(--hover)}
 tr.us .nm{font-weight:750}
@@ -368,6 +371,8 @@ td.pl small{margin-left:7px;color:var(--faint);font-size:12px;font-weight:500}
 tr.low td{opacity:.5}
 tr.low td.tm{opacity:1}tr.low td.tm>*{opacity:.5}
 .res{font-weight:700}.res.W{color:var(--good)}.res.L{color:var(--bad)}
+/* no percentage max-width on a picture inside a table: Safari then sizes its column as if the picture had no width */
+img.logo,.code,.av img,th img,td img{max-width:none}
 img.logo,.code{display:inline-block;flex:none;width:36px;height:27px;border-radius:6px;vertical-align:middle}
 img.logo{padding:2px 3px;background:#fff;object-fit:contain}
 img.logo.dark{background:#111}
@@ -397,6 +402,8 @@ svg .mk{fill:var(--made);stroke:var(--made-edge);stroke-width:.8}
 .av.lg.ph{height:170px}
 .pn{display:inline-flex;align-items:center;white-space:nowrap;vertical-align:middle}
 .pn>.av{margin-right:10px}
+.pn>span:last-child{min-width:0;line-height:1.15}
+.pn :is(.lg,.sh){white-space:normal}
 
 /* ---- team sheet ---- */
 .team-head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:16px}
@@ -458,6 +465,7 @@ table.net{table-layout:fixed}
 table.net th,table.net td{text-align:center;min-width:44px}
 table.net th.tm{width:170px;text-align:left}
 table.net td.tm{text-align:left}
+table.net td.tm .pn{max-width:100%;line-height:1.2;white-space:normal}
 table.net th.sep{width:64px}
 table.net thead th:not(.tm):not(.sep){vertical-align:top}
 table.net th .pn{flex-direction:column;gap:5px;white-space:normal}
@@ -465,7 +473,7 @@ table.net th .pn>.av{margin-right:0}
 .cell{display:grid;place-items:center;height:32px;border-radius:7px;background:rgb(var(--heat)/calc(var(--a,0)*1%));font-weight:600}
 td:has(>.cell){padding:2px}
 ol.conn{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin:0;padding:0;list-style:none}
-ol.conn li{display:grid;grid-template-columns:22px 104px 20px 104px auto;justify-content:start;column-gap:6px;align-items:start}
+ol.conn li{display:grid;grid-template-columns:22px minmax(80px,104px) 20px minmax(80px,104px) auto;justify-content:start;column-gap:6px;align-items:start}
 ol.conn .cn{color:var(--faint);font:600 13px/36px var(--body)}
 ol.conn .arr{color:var(--faint);line-height:36px;text-align:center}
 ol.conn .n{padding-left:8px;font:700 semi-condensed 19px/36px var(--display)}
@@ -486,7 +494,7 @@ ol.conn.nop li{align-items:center}
 @media (max-width:639px){.lu{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
   .lu .lp{flex-direction:row;gap:7px;text-align:left}
   .lu .lp .av.sm{width:22px;height:22px;font-size:9px}
-  .lu .lpn{font:550 13px/1.2 var(--body);white-space:nowrap}}
+  .lu .lpn{font:550 13px/1.15 var(--body)}}
 .h2h-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px 14px;align-items:end;margin-bottom:14px}
 .h2h-side>.k{display:block;margin-bottom:7px;color:var(--muted);font:600 13px/1 var(--body)}
 .h2h-side .tpick{width:100%;margin:0}
@@ -504,27 +512,28 @@ ol.conn.nop li{align-items:center}
 .h2h-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .h2h-grid .team-head{margin-bottom:8px}
 .h2h-grid .team-head h2{font-size:20px}
+.h2h-grid .team-head{gap:10px 18px}.h2h-grid .team-head .rec{flex:1 0 100%}
 .h2h-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:14px;color:var(--muted);font-size:13px}
 .h2h-sum b{color:var(--ink);font-weight:650}
-.h2h-grid th,.h2h-grid td{padding-inline:7px}
+.h2h-grid table{--cp:7px}
 .h2h-grid th{white-space:normal}
 .h2h-grid th button{text-align:right}
 .hlu{display:flex;flex-direction:column;gap:3px;align-items:flex-start;padding-block:4px}
-.hlu .hlp{display:flex;align-items:center;gap:7px;font:550 13px/1.2 var(--body);white-space:nowrap}
+.hlu .hlp{display:flex;align-items:center;gap:7px;font:550 13px/1.15 var(--body);white-space:normal}
 .hlu .hlp .av.sm{width:22px;height:22px;font-size:9px}
-@container view (max-width:1060px){.h2h-grid th,.h2h-grid td{padding-inline:5px}.hlu .hlp{gap:6px;font-size:12.5px}}
+@container view (max-width:1060px){.h2h-grid table{--cp:5.5px}.hlu .hlp{gap:6px;font-size:12.5px}}
 @container view (max-width:980px){.h2h-top{grid-template-columns:minmax(0,1fr)}.h2h-swap{grid-area:2/1;justify-self:end;align-self:start;z-index:1;width:36px;height:32px;min-height:0;margin:0}.h2h-side:last-child{grid-area:2/1}.h2h-side:last-child>.k{padding-block:10px 9px;margin:0}.h2h-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* ---- rotations ---- */
 /* one column per game minute; the deeper the blue, the more games he was on the floor in that minute */
-.rot{display:grid;grid-template-columns:var(--nw,170px) repeat(10,minmax(11px,1fr)) 5px repeat(10,minmax(11px,1fr)) 5px repeat(10,minmax(11px,1fr)) 5px repeat(10,minmax(11px,1fr)) 52px;gap:2px;align-items:center;min-width:660px}
+.rot{display:grid;grid-template-columns:var(--nw,170px) repeat(10,minmax(11px,1fr)) 5px repeat(10,minmax(11px,1fr)) 5px repeat(10,minmax(11px,1fr)) 5px repeat(10,minmax(11px,1fr)) 52px;gap:2px;align-items:center;width:max-content;min-width:100%}
 .panel>.scroll:has(>.rot){margin-inline:0;margin-bottom:0}
 .rot .rq{padding-bottom:4px;color:var(--muted);font:600 13px/1 var(--body);text-align:center}
 .rot .rm{color:var(--muted);font-weight:600;font-size:13px;text-align:right}
-.rot .rn{position:sticky;left:0;z-index:1;display:flex;align-items:center;gap:10px;height:32px;padding-right:8px;background:var(--bg);font-weight:600;font-size:13.5px;white-space:nowrap}
+.rot .rn{position:sticky;left:0;z-index:1;display:flex;align-items:center;gap:10px;height:32px;padding-right:8px;background:var(--bg);font-weight:600;font-size:13.5px;line-height:1.15}
 .rot i{height:26px;border-radius:4px;background:rgb(var(--heat)/calc(var(--a)*1%))}
 .rot i.z{background:var(--soft);opacity:.55}
-@media (max-width:639px){.rot{--nw:134px}}
+@media (max-width:639px){.rot{--nw:150px}}
 
 /* ---- player and coach cards ---- */
 .roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:6px}
@@ -534,7 +543,7 @@ ol.conn.nop li{align-items:center}
 :root[data-bg="white"] .rtile[aria-pressed="true"]{background:var(--soft);box-shadow:none}
 .rtile:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .rtile .av{width:44px;height:44px}
-.rtile .nm2{display:block;overflow:hidden;font:650 13.5px/1.25 var(--body);text-overflow:ellipsis;white-space:nowrap}
+.rtile .nm2{display:block;font:650 13.5px/1.2 var(--body);overflow-wrap:break-word;text-wrap:balance}
 .rtile .mt{display:block;color:var(--muted);font:400 12.5px/1.4 var(--body);white-space:nowrap}
 .pcard{overflow:hidden}
 .panel.pcard{padding:0 var(--pad) var(--pad)}
@@ -596,8 +605,8 @@ ol.tl small{display:block;margin-top:2px;color:var(--muted);font:400 13px/1.4 va
 .cxrow .num{font:700 semi-condensed 18px/1 var(--display);text-align:right}
 @container view (max-width:760px){.hcbio,.cx{grid-template-columns:minmax(0,1fr)}.bio.bio4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* on a phone the name sits beside the photo and the rest runs below both */
-@media (max-width:639px){.pc-head{display:flow-root}.pc-head>.av{float:left;margin:0 15px 0 0}.pc-head .bio,.pc-head .hc-note{clear:left}.pc-head .pc-name{padding-top:4px;text-wrap:balance}.pc-head .pc-sub{gap:7px 10px}.av.lg{width:100px;height:100px;font-size:36px}.av.lg.ph{height:122px}
-  .oo{grid-template-columns:repeat(2,minmax(0,1fr))}.roster{grid-template-columns:repeat(2,minmax(0,1fr))}.rtile{gap:9px;padding:7px 6px}.rtile .av{width:36px;height:36px}.rtile .mt{font-size:12px}
+@media (max-width:639px){.pc-head{display:flow-root}.pc-head>.av{float:left;margin:0 15px 16px 0}.pc-head .bio,.pc-head .hc-note{clear:left}.pc-head .pc-name{padding-top:4px;text-wrap:balance}.pc-head .pc-sub{gap:7px 10px}.av.lg{width:100px;height:100px;font-size:36px}.av.lg.ph{height:122px}
+  .oo{grid-template-columns:repeat(2,minmax(0,1fr))}.roster{grid-template-columns:repeat(2,minmax(0,1fr))}.rtile{gap:9px;padding:7px 6px}.rtile .av{width:36px;height:36px}.rtile .mt{font-size:12px;white-space:normal}
   .bio{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:18px}.pctl{grid-template-columns:66px minmax(0,1fr) 46px 40px;gap:11px 10px}}
 
 /* ---- head coaches ---- */
@@ -631,7 +640,8 @@ table.hcc tr.champ td.hr b{color:var(--good)}
 .hcnat small{margin:0 4px;color:var(--faint);font:500 12.5px var(--body)}
 .hcsrcs{overflow-wrap:anywhere}
 .hcsrcs a{color:inherit;text-decoration-color:var(--line);text-underline-offset:2px}
-.hcj .stop{max-width:100%;white-space:normal}
+.journey .stop{max-width:100%;white-space:normal}
+.journey .stop small{white-space:nowrap}
 table.hcc .lgm,table.hcc .fnm,table.hcc .lgo{display:none}
 @container view (max-width:860px){.hc-wrap{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:639px){svg.radar text.ax{font-size:17px}svg.radar text.av,svg.radar text.side{font-size:14.5px}
@@ -680,7 +690,7 @@ table.heat .cell{min-width:44px;height:32px}
 .mup{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,200px) minmax(0,1fr);gap:18px;align-items:center}
 .mside{display:flex;align-items:center;gap:11px;min-width:0;font-size:14.5px}
 .mside.away{flex-direction:row-reverse;text-align:right}
-.mside .nm{overflow:hidden;color:var(--muted);text-overflow:ellipsis}
+.mside .nm{min-width:0;color:var(--muted);line-height:1.2;white-space:normal;text-wrap:balance}
 .mside.fav .nm,.mside.win .nm{color:var(--ink);font-weight:700}
 .wbar{display:flex;gap:2px;height:8px}
 .wbar i{display:block;height:100%;border-radius:2px}
@@ -735,13 +745,13 @@ table.heat .cell{min-width:44px;height:32px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .two .col{padding:12px 14px;border-radius:10px;background:var(--panel);font-size:13.5px}
 .two .ch{display:flex;align-items:center;gap:8px;margin-bottom:8px;font:700 13.5px/1 var(--body)}
-.two div.r{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
-.two div.r span:last-child{color:var(--muted);white-space:nowrap}
+.two div.r{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;padding:4px 0}
+.two div.r>span:last-child{margin-left:auto;color:var(--muted);white-space:nowrap}
 .rbx{margin-top:6px}
 .rbx .pbar{justify-content:flex-start}
 .rbt{max-width:600px}
 @container view (max-width:900px){.mx-grid{grid-template-columns:minmax(0,1fr)}}
-@container view (max-width:820px){
+@container view (max-width:940px){
   .mrow{grid-template-columns:minmax(0,1fr) auto;gap:12px 14px;align-items:start}
   .mup{grid-column:1/-1;grid-row:2;grid-template-columns:88px minmax(0,1fr) 88px;gap:12px}
   .mside .nm .lg{display:none}.mside .nm .sh{display:inline}
@@ -769,11 +779,18 @@ table.heat .cell{min-width:44px;height:32px}
 
 /* ---- simulator ---- */
 .simbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 16px}
+.simbar .seg{max-width:100%}
+.simbar .simgo{max-width:100%;white-space:normal;line-height:1.2}
+@media (max-width:639px){.simbar .seg,.simbar .simgo{flex:1 1 100%}.simbar .seg .chip{flex:1 0 auto}}
+@media (max-width:389px){.simbar .seg .chip{padding-inline:8px}}
 .simgo{min-height:40px;padding:0 20px;border-color:transparent;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:14px}
 .simgo:hover{border-color:transparent;filter:brightness(1.1)}
 .simgo[disabled]{opacity:.7;cursor:progress}
 .simprog{color:var(--muted);font-size:13px}
 .simplans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px;align-items:start}
+.simplans:not(:has(details[open])){align-items:stretch}
+.simplans:not(:has(details[open])) :is(details,summary){box-sizing:border-box;height:100%}
+.simplans:not(:has(details[open])) summary{align-content:center}
 .simplanbox details{--bg:var(--panel);border:1px solid var(--line-soft);border-radius:var(--r);background:var(--panel);overflow:hidden}
 .simplanbox summary{position:relative;display:grid;gap:7px;padding:14px 46px 14px var(--pad);cursor:pointer;list-style:none}
 .simplanbox summary::-webkit-details-marker{display:none}
@@ -784,7 +801,8 @@ table.heat .cell{min-width:44px;height:32px}
 .simpt{display:inline-flex;align-items:center;gap:10px;color:var(--muted);font:500 14px/1.2 var(--body)}
 .simpt b{color:var(--ink);font:700 16px/1.2 var(--display)}
 .simps{color:var(--muted);font-size:13px}
-.simplanbox th,.simplanbox td{padding-inline:6px;height:38px}
+.simplanbox table{--cp:6px}
+.simplanbox th,.simplanbox td{height:38px}
 .simplanbox th{white-space:normal}
 .simplanbox table>*>tr>:first-child{padding-left:var(--pad)}
 .simplanbox table>*>tr>:last-child{padding-right:var(--pad)}
@@ -809,7 +827,11 @@ table.heat .cell{min-width:44px;height:32px}
 .simcmp{margin:0;padding:12px 14px;border-radius:10px;background:var(--soft);color:var(--muted);font-size:13.5px}
 .simcmp b{color:var(--ink)}
 .simtwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
-.simbox th,.simbox td{padding-inline:7px;height:36px;font-size:13px}
+.simbox{--cp:7px}
+.simbox th,.simbox td{height:36px;font-size:13px}
+.simbox th{vertical-align:middle}
+/* the two teams' box scores share one set of column widths */
+@container view (min-width:1040px){.simbox{table-layout:fixed}.simbox th.tm{width:252px}}
 .simbox tr.avg td{color:var(--ink);font-weight:650}
 .simbox th.tm{color:var(--ink);font-size:13.5px}
 .thc{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
@@ -834,7 +856,8 @@ table.heat .cell{min-width:44px;height:32px}
 .imp-teams .chip{min-height:32px;padding:0 11px}
 table.imp td.tm{min-width:220px}
 table.imp .irk{display:inline-block;flex:none;min-width:24px;margin-right:10px;color:var(--faint);font:600 13px/1 var(--body);text-align:right}
-table.imp td.tm.pl>span,table.imp td.tm.pl>small{vertical-align:middle}
+.ink{display:inline-flex;align-items:center;max-width:100%;vertical-align:middle}
+.ink>.pn{min-width:0}
 table.imp td.on{color:var(--ink);font-weight:700}
 table.imp td.on.up{color:var(--good)}table.imp td.on.dn{color:var(--bad)}
 table.imp td.ov b{display:inline-block;min-width:38px}
@@ -932,7 +955,9 @@ footer .fblock span{break-inside:avoid}
   .erabar{flex-direction:column;align-items:stretch;gap:7px}
   .erabar .chip{flex-direction:column;gap:3px;padding-block:7px;line-height:1.15}
   .erabar .erec{font-size:12.5px}
-  .pmin{flex:1 1 0;min-width:0;justify-content:space-between}
+  /* three to a row; the From/to boxes take a row of their own */
+  .pmin{flex:1 1 92px;min-width:0;justify-content:space-between}.pmin:has(.selbtn){min-width:max-content}
+  span.pmin{flex:1 1 100%;justify-content:flex-start}
   .pmin select,.pmin .selbtn{flex:1 1 auto}
   .imp-f{flex:1 1 auto;justify-content:space-between}
   .tools>.imp-f{order:1}.tools>.imp-f~.seg{order:2}
@@ -953,7 +978,6 @@ footer .fblock span{break-inside:avoid}
   .notes{padding:6px 2px 4px 6px}
   .sech{margin:24px 0 10px}
   .rng,.cb{display:none}.bn{min-width:0}
-  td.tm .pn .sh{display:block;max-width:122px;overflow:hidden;text-overflow:ellipsis}
 }
 </style>
 
@@ -1804,7 +1828,7 @@ function rbxBox(row,doc,t,p){
   return `<div class="scroll"><table class="simbox"><thead><tr><th class="tm"><span class="thc">${code(t)}<span>${cname(t)}${lab}</span></span></th><th>MIN</th><th>PTS</th><th>FG</th><th>3P</th><th>FT</th><th>OR</th><th>DR</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>+/−</th></tr></thead><tbody>
     ${pl.map(r=>`<tr class="${r.starter?"st":""}"><td class="tm">${ppname(r.id,r.name,t)}${r.starter?`<span class="simst">*</span>`:""}</td>${tr(r)}<td>${X(r,"pm")||r.pm==null?"–":(r.pm>0?"+":"")+r.pm}</td></tr>`).join("")}
     ${T?`<tr class="avg"><td class="tm">Team</td>${tr(T,true)}<td></td></tr>
-    <tr class="avg"><td class="tm">Shooting</td><td></td><td></td><td>${pct(T.fga?T.fgm/T.fga:null)}%</td><td>${pct(T.tpa?T.tpm/T.tpa:null)}%</td><td>${pct(T.fta?T.ftm/T.fta:null)}%</td><td colspan="10"></td></tr>`:""}</tbody></table></div>
+    <tr class="avg"><td class="tm">Shooting</td><td></td><td></td><td>${pct(T.fga?T.fgm/T.fga:null)}%</td><td>${pct(T.tpa?T.tpm/T.tpa:null)}%</td><td>${pct(T.fta?T.ftm/T.fta:null)}%</td><td colspan="9"></td></tr>`:""}</tbody></table></div>
     ${dnp.length?`<p class="mxnote">Did not play: ${dnp.map(r=>r.name).join(", ")}</p>`:""}
     <p class="mxnote">* = starter. Team = the team's totals, team rebounds and team turnovers included, so they can be more than the players' sum.${full?(Q?"":" Quarter-by-quarter player stats aren't in yet for this game."):` Players by quarter are built from the NBL's play-by-play (minutes from the substitutions, +/− from the score while on the floor) and add up to the full-game box score${anyBad?"; – = a stat the NBL's play-by-play credits differently from its box score for that player, so it isn't split by quarter":""}. The team rows are the NBL's official team stats for the period.`}</p>`;
 }
@@ -1813,7 +1837,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-rbx]");if(
 let PLAYERDOCS=[],PSTATUS=null,pview="adv",pminVal=10,psort={k:"min",d:-1},pphotos=true;
 try{pphotos=localStorage.getItem("nbl27-pphotos")!=="0"}catch(e){}
 // a player's name in the Players tab: with his photo unless the Photos switch is off
-const ppname=(id,name,team,label)=>pphotos?pname(id,name,team,label):`<span class="pn"><span>${label??(name?`<span class="lg">${name}</span><span class="sh">${shortName(name)}</span>`:"")}</span></span>`;
+const ppname=(id,name,team,label,tail="")=>pphotos?pname(id,name,team,label,tail):`<span class="pn"><span>${label??(name?`<span class="lg">${nb(name)}</span><span class="sh">${shn(name)}</span>${tail}`:"")}</span></span>`;
 // Players column chooser: hidden columns per view (adv, box, onoff, clutch, ast), kept in this browser
 let pOpen=false,phide={};
 try{const o=JSON.parse(localStorage.getItem("nbl27-phide")||"{}");if(o&&typeof o==="object")Object.entries(o).forEach(([v,a])=>{if(Array.isArray(a))phide[v]=new Set(a)})}catch(e){}
@@ -1938,7 +1962,7 @@ function renderPlayers(){
   el.innerHTML=`<div class="panel">
     <div class="team-head${sw?" ph":""}"><h2>${code(name)} ${disp(name)}</h2>${sw}<span class="rec">${rows.length} players used · ${shown.length} shown${hidden?` (${hidden} under ${pminVal} min/g)`:""}</span></div>
     <div class="scroll"><table><thead><tr><th class="tm"><button data-k="name"${arrow("name")}>Player</button></th>${cols.map(c=>`<th><button data-k="${c[0]}"${arrow(c[0])}>${c[1]}</button></th>`).join("")}</tr></thead>
-    <tbody>${shown.map(r=>`<tr class="${r.gp<2?'low':''}"><td class="tm pl">${ppname(r.id,r.name,name)}<small>${posOf(r)}</small></td>${cols.map(c=>fmtCell(r,c)).join("")}</tr>`).join("")||`<tr><td class="tm" colspan="${cols.length+1}" style="text-align:left;color:var(--muted)">No players at ${pminVal}+ minutes per game.</td></tr>`}${teamRow?`<tr class="teamrow"><td class="tm pl">${tot?"Team total":"Team average"}</td>${cols.map(c=>(c[4]==="ts"||c[4]==="usg")?`<td>${c[2](teamRow[c[0]])}</td>`:fmtCell(teamRow,c)).join("")}</tr>`:""}</tbody></table></div>
+    <tbody>${shown.map(r=>`<tr class="${r.gp<2?'low':''}"><td class="tm pl">${ppname(r.id,r.name,name,null,`<small>${posOf(r)}</small>`)}</td>${cols.map(c=>fmtCell(r,c)).join("")}</tr>`).join("")||`<tr><td class="tm" colspan="${cols.length+1}" style="text-align:left;color:var(--muted)">No players at ${pminVal}+ minutes per game.</td></tr>`}${teamRow?`<tr class="teamrow"><td class="tm pl">${tot?"Team total":"Team average"}</td>${cols.map(c=>(c[4]==="ts"||c[4]==="usg")?`<td>${c[2](teamRow[c[0]])}</td>`:fmtCell(teamRow,c)).join("")}</tr>`:""}</tbody></table></div>
   </div>
   ${fold("players","Notes",`${(pview==="adv"?["USG% = share of team possessions a player uses while on court","AST% = share of teammates' field goals he assisted while on court","OREB% = share of available offensive rebounds he grabbed","DREB% = share of available defensive rebounds he grabbed","STL% = steals per opponent possession","BLK% = blocks per opponent 2-point attempt","TS% shaded against League Ave (min. 20 shots)","Faded rows = 1 game","Team average = all players combined; AST% for the team = AST / FGM"]:tot?[keep?"Totals in these games":"Season totals",`Makes/attempts are ${keep?"totals in these games":"season totals"}; sorting those columns sorts by attempts`,"Team total = all players combined (team rebounds and team turnovers are not credited to players, so they are not included)"]:[keep?"Per-game averages in these games":"Per-game averages","Makes/attempts are per game; sorting those columns sorts by attempts","Team average = all players combined, per game (team rebounds and team turnovers are not credited to players, so they are not included)"]).map(t=>`<span>${t}</span>`).join("")}<span>Source: ESPN player box scores, checked against the NBL's official box scores (which also give the minutes to the second), ${PSTATUS?.games??PLAYERDOCS.length} games</span>${offAdd.length?`<span>From the NBL's official box score (ESPN lists him with no minutes): ${offAdd.join(", ")}</span>`:""}`)}`;
   el.querySelectorAll("th button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(psort.k===k)psort.d*=-1;else psort={k,d:["name","tovp","tpg","pfpg","tov","pf"].includes(k)?1:-1};renderPlayers()});
@@ -1966,6 +1990,7 @@ try{const v=localStorage.getItem("nbl27-lsize");if(v)lsize=+v;const m=localStora
 // Lineups display choices (this browser only): player photos on/off, and the stat columns hidden
 try{lphotos=localStorage.getItem("nbl27-lphotos")!=="0";const h=JSON.parse(localStorage.getItem("nbl27-lhide")||"[]");if(Array.isArray(h))lhide=new Set(h)}catch(e){}
 const saveLhide=()=>{try{localStorage.setItem("nbl27-lhide",JSON.stringify([...lhide]))}catch(e){}};
+const nb=n=>{const[a,...b]=String(n).split(" "),r=b.join("\u00a0");return a.includes("-")?a.replace(/-/g,"-\u2060")+" "+r:b.length?a+"\u00a0"+r:a},shn=n=>shortName(n).replace(" ","\u00a0");
 const shortName=n=>{if(!n)return "?";const p=n.trim().split(/\s+/);return p.length>1?p[0][0]+". "+p.slice(1).join(" "):n};
 function combos(arr,k){const out=[];const rec=(i,acc)=>{if(acc.length===k){out.push(acc.slice());return}for(let j=i;j<arr.length;j++){acc.push(arr[j]);rec(j+1,acc);acc.pop()}};rec(0,[]);return out}
 
@@ -2049,7 +2074,7 @@ function renderLineups(){
   el.innerHTML=`<div class="panel">
     <div class="team-head"><h2>${code(name)} ${disp(name)}</h2><span class="rec">${rows.length} ${lsize}-man groups · ${shown.length} shown · ${gms(games)}</span></div>
     <div class="scroll"><table><thead><tr><th class="tm">${label}</th>${cols.map(c=>`<th><button data-k="${c[0]}"${arrow(c[0])}>${c[1]}</button></th>`).join("")}</tr></thead>
-    <tbody>${shown.map(r=>`<tr class="${r.poss<20?'low':''}"><td class="tm"><div class="lu" style="--n:${lsize}">${r.label.map((n,i)=>`<span class="lp" title="${r.full[i]||n}">${lphotos?avatar({id:r.p[i],name:n},name,"sm"):""}<span class="lpn">${n}</span></span>`).join("")}</div></td>${cols.map(c=>cell(r,c)).join("")}</tr>`).join("")||`<tr><td class="tm" colspan="${cols.length+1}" style="color:var(--muted)">No ${lsize}-man groups with ${lminVal}+ minutes yet.</td></tr>`}</tbody></table></div>
+    <tbody>${shown.map(r=>`<tr class="${r.poss<20?'low':''}"><td class="tm"><div class="lu" style="--n:${lsize}">${r.label.map((n,i)=>`<span class="lp" title="${r.full[i]||n}">${lphotos?avatar({id:r.p[i],name:n},name,"sm"):""}<span class="lpn">${n.replace(" ","\u00a0")}</span></span>`).join("")}</div></td>${cols.map(c=>cell(r,c)).join("")}</tr>`).join("")||`<tr><td class="tm" colspan="${cols.length+1}" style="color:var(--muted)">No ${lsize}-man groups with ${lminVal}+ minutes yet.</td></tr>`}</tbody></table></div>
   </div>
   ${fold("lineups","Notes",`<span>Floor time: the NBL's own play-by-play, which records every substitution (ESPN's play-by-play, solved, for a game where the NBL's doesn't add up), checked game by game against each player's official minutes and +/-${bad.length?` · Games left out (incomplete play-by-play): ${bad.join(", ")}`:""}</span>`)}`;
   el.querySelectorAll("th button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(lsort.k===k)lsort.d*=-1;else lsort={k,d:["drtg","oefg","tov"].includes(k)?1:-1};renderLineups()});
@@ -2145,7 +2170,7 @@ function renderH2H(){
       <div class="team-head"><h2>${code(sd.T)} ${disp(sd.T)}</h2><span class="rec">v ${TEAMS[sd.O]?.c} · ${sd.rows.length} ${hsize}-man groups · ${sd.shown.length} shown</span></div>
       <div class="h2h-sum" title="The team's official box scores in the ticked games"><span><b>${wl(use,sd.T)}</b> in ${use.length} game${use.length===1?"":"s"}</span><span>ORtg <b>${f1(t.ortg)}</b></span><span>DRtg <b>${f1(t.drtg)}</b></span><span>Net <b>${sgn(t.net)}</b></span><span>Pace <b>${f1(t.pace)}</b></span></div>
       <div class="scroll"><table><thead><tr><th class="tm">${label}</th>${cols.map(c=>`<th><button data-k="${c[0]}"${arrow(c[0])}>${c[1]}</button></th>`).join("")}</tr></thead>
-      <tbody>${sd.shown.map(r=>`<tr class="${r.poss<10?'low':''}"><td class="tm"><div class="hlu">${r.label.map((n,i)=>`<span class="hlp" title="${r.full[i]||n}">${lphotos?avatar({id:r.p[i],name:n},sd.T,"sm"):""}<span>${n}</span></span>`).join("")}</div></td>${cols.map(c=>cell(r,c)).join("")}</tr>`).join("")||`<tr><td class="tm" colspan="${cols.length+1}" style="color:var(--muted)">No ${hsize}-man groups with ${hminVal}+ minutes in these games.</td></tr>`}</tbody></table></div>
+      <tbody>${sd.shown.map(r=>`<tr class="${r.poss<10?'low':''}"><td class="tm"><div class="hlu">${r.label.map((n,i)=>`<span class="hlp" title="${r.full[i]||n}">${lphotos?avatar({id:r.p[i],name:n},sd.T,"sm"):""}<span>${n.replace(" ","\u00a0")}</span></span>`).join("")}</div></td>${cols.map(c=>cell(r,c)).join("")}</tr>`).join("")||`<tr><td class="tm" colspan="${cols.length+1}" style="color:var(--muted)">No ${hsize}-man groups with ${hminVal}+ minutes in these games.</td></tr>`}</tbody></table></div>
     </div>`};
   el.innerHTML=gamesHTML+`<div class="h2h-grid">${sides.map(half).join("")}</div>
     ${fold("h2h","Notes",`<span>Each team's lineups in the ticked games against the other only · floor time: the NBL's own play-by-play, which records every substitution (ESPN's play-by-play, solved, for a game where the NBL's doesn't add up), checked game by game against each player's official minutes and +/- · the line under each team: its official box scores in those games · faded rows: fewer than 10 possessions · Net shaded from 20 possessions · a game can be ticked only when its play-by-play reconciles for both teams</span>`)}`;
@@ -2530,11 +2555,11 @@ function renderAssists(el,name,keep){
   // network: top players by involvement
   const top=Object.values(P).sort((a,b)=>(b.ast+b.asd)-(a.ast+a.asd)).filter(x=>x.ast+x.asd>0).slice(0,9);
   const mx=Math.max(1,...Object.values(pair));
-  const net=top.length<2?"":`<div class="scroll"><table class="net" style="min-width:${234+84*top.length}px"><thead><tr><th class="tm">Passer ↓ · Scorer →</th>${top.map(s=>`<th title="${s.name}">${ppname(s.id,s.name,name,shortName(s.name))}</th>`).join("")}<th class="sep">Total</th></tr></thead><tbody>
+  const net=top.length<2?"":`<div class="scroll"><table class="net" style="min-width:${234+90*top.length}px"><thead><tr><th class="tm">Passer ↓ · Scorer →</th>${top.map(s=>`<th title="${s.name}">${ppname(s.id,s.name,name,shortName(s.name))}</th>`).join("")}<th class="sep">Total</th></tr></thead><tbody>
     ${top.map(a=>`<tr><td class="tm pl">${ppname(a.id,a.name,name,shortName(a.name))}</td>${top.map(s=>{const n=pair[a.id+"|"+s.id]||0;if(a.id===s.id)return `<td class="ma">·</td>`;
       return `<td title="${a.name} → ${s.name}: ${n}">${n?`<span class="cell" style="--a:${Math.round(12+62*n/mx)}">${n}</span>`:""}</td>`}).join("")}<td class="sep"><b>${a.ast}</b></td></tr>`).join("")}</tbody></table></div>`;
   // top connections: rank, passer (photo above name), arrow, scorer, assists - fixed columns so every row lines up
-  const tile=(id,cls)=>`<span class="lp${cls||""}" title="${P[id]?.name||""}">${pphotos?avatar({id,name:P[id]?.name},name,"sm"):""}<span class="lpn">${shortName(P[id]?.name)}</span></span>`;
+  const tile=(id,cls)=>`<span class="lp${cls||""}" title="${P[id]?.name||""}">${pphotos?avatar({id,name:P[id]?.name},name,"sm"):""}<span class="lpn">${shn(P[id]?.name)}</span></span>`;
   const conns=Object.entries(pair).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n],i)=>{const[a,s]=k.split("|");
     return `<li><span class="cn">${i+1}.</span>${tile(a," pa")}<span class="arr" aria-label="assisted">→</span>${tile(s)}<span class="n" title="${P[a]?.name||""} → ${P[s]?.name||""}: ${n} assists">${n}</span></li>`}).join("");
   el.innerHTML=`<div class="stack"><div class="panel">
@@ -2577,7 +2602,7 @@ function renderRotations(){
   // heat chart order: starters first (by Q1 start share), then by minutes
   const order=rows.filter(r=>r.mpg>=1&&(r.g>=2||games<3)).sort((a,b)=>(b.s1p>=0.5)-(a.s1p>=0.5)||b.mpg-a.mpg);
   const chart=`<div class="rot" role="img" aria-label="Rotation chart: share of games each player is on the floor, minute by minute"><span></span>${["Q1","Q2","Q3","Q4"].map(q=>`<span class="rq" style="grid-column:span 10">${q}</span>`).join("<span></span>")}<span class="rq" style="text-align:right">MPG</span>${
-    order.map(r=>`<span class="rn">${avatar({id:r.id,name:r.name},name,"sm")}${shortName(r.name)}</span>${r.bins.map((v,m)=>{const f=Math.min(1,v/(60*games));
+    order.map(r=>`<span class="rn">${avatar({id:r.id,name:r.name},name,"sm")}<span>${shn(r.name)}</span></span>${r.bins.map((v,m)=>{const f=Math.min(1,v/(60*games));
       return `${m&&m%10===0?"<span></span>":""}<i${f>0?"":' class="z"'} style="--a:${Math.round(8+88*f)}" title="${r.name} · Q${Math.floor(m/10)+1} ${10-m%10}:00–${9-m%10}:00 · on floor ${Math.round(100*f)}% of games"></i>`}).join("")}<span class="rm">${f1(r.mpg)}</span>`).join("")}</div>`;
   const shown=rows.slice().sort((a,b)=>{const k=rsort.k;if(k==="name")return rsort.d*a.name.localeCompare(b.name);return rsort.d*((a[k]??-1)-(b[k]??-1))});
   const C=[["g","GP",v=>v],["mpg","MPG",f1],["q1","Q1",f1,"sep"],["q2","Q2",f1],["q3","Q3",f1],["q4","Q4",f1],["spg","Stints/g",f1,"sep"],["avs","Avg stint",v=>v==null?"–":`${Math.floor(v)}:${String(Math.round((v%1)*60)).padStart(2,"0")}`],
@@ -2610,7 +2635,7 @@ const initials=n=>(n||"?").replace(/[^\p{L}' -]/gu,"").split(/\s+/).filter(Boole
 function avatar(b,team,size){const col=TEAMS[team]?.col||"#555",ph=b?.id?PHOTOS[b.id]||XPHOTOS[b.id]:null,cls=size==="sm"?" sm":size?" lg":"",big=cls===" lg";
   return ph?`<span class="av ph${cls}" style="background:${col}"><img src="${ph}" alt="${big?(b.name||"")+" headshot":""}" decoding="async"></span>`:`<span class="av${cls}" style="background:${col}" aria-hidden="true">${initials(b?.name)}</span>`}
 // a player's name with his headshot (the Player cards' photos) in front; label = the text shown (defaults to the name)
-const pname=(id,name,team,label)=>`<span class="pn">${avatar({id,name},team,"sm")}<span>${label??(name?`<span class="lg">${name}</span><span class="sh">${shortName(name)}</span>`:"")}</span></span>`;
+const pname=(id,name,team,label,tail="")=>`<span class="pn">${avatar({id,name},team,"sm")}<span>${label??(name?`<span class="lg">${nb(name)}</span><span class="sh">${shn(name)}</span>${tail}`:"")}</span></span>`;
 function ageOf(dob){if(!dob)return null;const d=new Date(dob+"T00:00:00"),n=new Date();let a=n.getFullYear()-d.getFullYear();
   if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;return a}
 const fmtDate=iso=>iso?new Date(iso+"T00:00:00").toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"}):"";
@@ -3038,7 +3063,7 @@ function renderCoachLineups(){
     </div>
     <div class="lcols" id="hclcols" hidden></div>
     <div class="scroll"><table><thead><tr><th class="tm">${label}</th>${cols.map(c=>`<th><button data-k="${c[0]}"${arrow(c[0])}>${c[1]}</button></th>`).join("")}</tr></thead>
-    <tbody>${shown.map(r=>`<tr class="${r.poss<20?'low':''}"><td class="tm"><div class="lu" style="--n:${hclSize}">${r.label.map((n,i)=>`<span class="lp" title="${r.full[i]||n}">${lphotos?avatar({id:r.p[i],name:r.full[i]||n},s.team,"sm"):""}<span class="lpn">${n}</span></span>`).join("")}</div></td>${cols.map(c=>cell(r,c)).join("")}</tr>`).join("")||`<tr><td class="tm" colspan="${cols.length+1}" style="color:var(--muted)">No ${hclSize}-man groups with ${hclMin}+ minutes.</td></tr>`}</tbody></table></div>
+    <tbody>${shown.map(r=>`<tr class="${r.poss<20?'low':''}"><td class="tm"><div class="lu" style="--n:${hclSize}">${r.label.map((n,i)=>`<span class="lp" title="${r.full[i]||n}">${lphotos?avatar({id:r.p[i],name:r.full[i]||n},s.team,"sm"):""}<span class="lpn">${n.replace(" ","\u00a0")}</span></span>`).join("")}</div></td>${cols.map(c=>cell(r,c)).join("")}</tr>`).join("")||`<tr><td class="tm" colspan="${cols.length+1}" style="color:var(--muted)">No ${hclSize}-man groups with ${hclMin}+ minutes.</td></tr>`}</tbody></table></div>
     <p class="note cap">${notes.join(" · ")}</p>`;
   colPicker("hclcolbtn","hclcols",LCOLS.map(c=>({k:c[0],l:c[1]})),hclHide,hclOpen,saveHclHide,renderCoachLineups);
   el.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{hclSize=+b.dataset.n;try{localStorage.setItem("nbl27-hclsize",hclSize)}catch(e){}renderCoachLineups()});
@@ -3788,7 +3813,7 @@ function simBox(g,ti){
   return `<div class="scroll"><table class="simbox"><thead><tr><th class="tm"><span class="thc">${code(t)}<span>${cname(t)}</span></span></th><th>MIN</th><th>PTS</th><th>FG</th><th>3P</th><th>FT</th><th>OR</th><th>DR</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>+/−</th></tr></thead><tbody>
     ${rows.map(r=>`<tr class="${r.start?"st":""}"><td class="tm">${ppname(r.id,r.name,t)}${r.start?`<span class="simst">*</span>`:""}</td>${tr(r)}<td>${r.pm>0?"+":""}${r.pm}</td></tr>`).join("")}
     <tr class="avg"><td class="tm">Team</td>${tr(T,true)}<td></td></tr>
-    <tr class="avg"><td class="tm">Shooting</td><td></td><td></td><td>${pct(T.fga?T.fgm/T.fga:null)}%</td><td>${pct(T.tpa?T.tpm/T.tpa:null)}%</td><td>${pct(T.fta?T.ftm/T.fta:null)}%</td><td colspan="10"></td></tr></tbody></table></div><p class="simnote">* = starter</p>`;
+    <tr class="avg"><td class="tm">Shooting</td><td></td><td></td><td>${pct(T.fga?T.fgm/T.fga:null)}%</td><td>${pct(T.tpa?T.tpm/T.tpa:null)}%</td><td>${pct(T.fta?T.ftm/T.fta:null)}%</td><td colspan="9"></td></tr></tbody></table></div><p class="simnote">* = starter</p>`;
 }
 function simCharts(g){
   return `<div class="simtwo">${[0,1].map(ti=>{const t=ti?g.away:g.home,sel=simShotSel[t]||"";
@@ -3888,7 +3913,7 @@ async function renderImpact(){
   }
   const body=rows.map(r=>{const T=impT(r),open=impOpen===r.k;
     return `<tr class="imp-row${r.mn<100?" low":""}" data-k="${r.k}" tabindex="0" role="button" aria-expanded="${open}">
-      <td class="tm pl"><span class="irk">${R[r.k]?.[impSort?"T":impV]??"–"}</span>${ppname(r.e||("imp:"+r.k),r.n,r.t)}<small>${(r.ts||[r.t]).map(itc).join("/")}</small></td>
+      <td class="tm pl"><span class="ink"><span class="irk">${R[r.k]?.[impSort?"T":impV]??"–"}</span>${ppname(r.e||("imp:"+r.k),r.n,r.t,null,`<small>${(r.ts||[r.t]).map(itc).join("/")}</small>`)}</span></td>
       ${VC.map(k=>k==="T"?`<td class="ov${sk==="T"?" on":""}">${bar(T)}<b>${isg(T)}</b><small>±${r.sd.toFixed(1)}</small></td>`:cell(r[k],sk===k)).join("")}<td>${isg(r.pg)}</td>
       <td>${r.g}</td><td>${impMpg(r).toFixed(1)}</td></tr>${open?`<tr class="imp-det"><td colspan="7"><div class="imp-x">${impDetail(r)}</div></td></tr>`:""}`}).join("");
   el.innerHTML=head+`<div class="panel">
@@ -3938,7 +3963,7 @@ function facTable(cur,min,latest){
       <tr><th class="tm"></th>${FACG.map(([l,n])=>`<th class="grp gs" colspan="${n}">${l}</th>`).join("")}<th class="gs" colspan="2"></th></tr>
       <tr><th class="tm"><button data-fk="n"${arrow("n")}>Player</button></th>
       ${FACC.map(([c,l,t])=>`<th${GS.has(c)?` class="gs"`:""}><button data-fk="${c}"${arrow(c)} title="${t}">${l}</button></th>`).join("")}<th class="gs"><button data-fk="g"${arrow("g")}>GP</button></th><th><button data-fk="mpg"${arrow("mpg")}>MPG</button></th></tr></thead>
-    <tbody>${rows.map((r,i)=>`<tr><td class="tm pl"><span class="irk">${i+1}</span>${who(r)}</td>${FACC.map(([c])=>cell(r,c)).join("")}<td class="gs">${r.g}</td><td>${impMpg(r).toFixed(1)}</td></tr>`).join("")
+    <tbody>${rows.map((r,i)=>`<tr><td class="tm pl"><span class="ink"><span class="irk">${i+1}</span>${who(r)}</span></td>${FACC.map(([c])=>cell(r,c)).join("")}<td class="gs">${r.g}</td><td>${impMpg(r).toFixed(1)}</td></tr>`).join("")
       ||`<tr><td class="tm" colspan="14" style="text-align:left;color:var(--muted)">No players with ${min}+ minutes${impTeam?" for "+disp(impTeam):""}.</td></tr>`}</tbody></table></div>
   </div>`;
 }
@@ -4153,12 +4178,19 @@ document.querySelectorAll(".dock button").forEach(b=>b.onclick=()=>show(lastIn[b
 // tables: one that fits its box lets its header row stay in view as the page scrolls (.fit); one that doesn't shows a
 // soft edge while there's more to the right (.ov, and .end once it's scrolled there)
 {const sync=el=>{const ov=el.scrollWidth>el.clientWidth+1;el.classList.toggle("ov",ov);el.classList.toggle("fit",!ov);el.classList.toggle("end",!ov||el.scrollLeft+el.clientWidth>=el.scrollWidth-3)};
-  const seen=new WeakSet(),ro=new ResizeObserver(es=>es.forEach(e=>sync(e.target)));
-  const scan=()=>document.querySelectorAll(".main .scroll:not(.simpbpw)").forEach(el=>{if(!seen.has(el)){seen.add(el);ro.observe(el);el.addEventListener("scroll",()=>sync(el),{passive:true})}else sync(el)});
+  // a table only a little too wide for its box closes its columns up (never below 4.5px a side) rather than hide its last one
+  let done=new WeakMap();
+  const room=el=>{const t=el.querySelector(":scope>table"),w=el.clientWidth,p=t&&done.get(t);if(!t||!w||p===w)return;done.set(t,w);t.style.removeProperty("--cp");
+    const over=()=>el.scrollWidth-el.clientWidth,o=over();if(o<1)return;const n=Math.max(...[...t.rows].slice(0,3).map(r=>[...r.cells].reduce((a,c)=>a+c.colSpan,0)));
+    const cp=parseFloat(getComputedStyle(t).getPropertyValue("--cp"))||7,to=Math.max(4.5,Math.floor((cp-o/(2*n-2))*10)/10);if(cp-(o+8)/(2*n-2)<3.5)return;
+    t.style.setProperty("--cp",to+"px");if(over()>0){t.style.setProperty("--cp","4.5px");if(over()>0)t.style.removeProperty("--cp")}};
+  const seen=new WeakSet(),ro=new ResizeObserver(es=>es.forEach(e=>{room(e.target);sync(e.target)}));
+  const scan=()=>document.querySelectorAll(".main .scroll:not(.simpbpw)").forEach(el=>{room(el);if(!seen.has(el)){seen.add(el);ro.observe(el);el.addEventListener("scroll",()=>sync(el),{passive:true})}else sync(el)});
   // a row of choices wider than its box: the chosen one is brought into view
   const mid=()=>document.querySelectorAll(".main .seg,.main #lviews,.main .imp-teams,.main .rchips").forEach(el=>{if(el.scrollWidth<=el.clientWidth+1)return;const c=el.querySelector('[aria-pressed="true"]');if(!c)return;
     const a=el.getBoundingClientRect(),b=c.getBoundingClientRect();if(b.left<a.left+8||b.right>a.right-8)el.scrollLeft+=b.left-a.left-(a.width-b.width)/2});
-  new MutationObserver(ms=>{const on=ms.filter(m=>!m.target.closest?.("#status"));if(on.length)scan();if(on.length)mid()}).observe(document.querySelector(".main"),{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed","hidden"]});scan();mid()}
+  new MutationObserver(ms=>{const on=ms.filter(m=>!m.target.closest?.("#status"));if(on.length)scan();if(on.length)mid()}).observe(document.querySelector(".main"),{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed","hidden"]});scan();mid();
+  document.fonts?.addEventListener?.("loadingdone",()=>{done=new WeakMap();scan()})}
 // a tap on a filter's name opens its list, as a tap on its value does
 document.addEventListener("click",e=>{const l=e.target.closest(".pmin,.imp-f,.hc-pick");if(!l||e.target.closest("select,button,input"))return;const q=l.querySelector("select");if(q){try{q.showPicker()}catch(x){q.focus()}}});
 document.getElementById("tab-ladder").onclick=()=>show("ladder");
