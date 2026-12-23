@@ -1,17 +1,14 @@
 {
  "status": {
-  "lastGameDate": "2026-12-22",
+  "lastGameDate": "2026-12-23",
   "source": "ESPN box scores, checked against the NBL's official box scores; lineups, shots, rotations, clutch and assists from the NBL's own play-by-play (ESPN's where it doesn't add up); full rebuild once a day",
-  "updatedAt": "2026-12-23T08:58:44+11:00",
-  "games": 98,
+  "updatedAt": "2026-12-24T08:58:50+11:00",
+  "games": 99,
   "changes": [
-   "players: 1 game(s) updated",
-   "lineups: 1 game(s) updated",
-   "pshots: 1 game(s) updated",
-   "events: 1 game(s) updated"
+   "added 2026-12-23 Cairns Taipans 99 at Melbourne United 91"
   ],
   "official": {
-   "games": 98,
+   "games": 99,
    "pending": 0,
    "names": {
     "4278777": "Shaun Bruce",
@@ -248,6 +245,7 @@
     "401875317",
     "401875318",
     "401875319",
+    "401875320",
     "401875321",
     "401875322",
     "401875323",
@@ -286,6 +284,8 @@
     "2026-12-02 Bryce Cotton (Adelaide 36ers) stl 1->2",
     "2026-12-02 Zylan Cheatham (Adelaide 36ers) stl 2->1",
     "2026-11-13 Carlin Davison (New Zealand Breakers) fga 17->16",
+    "2026-12-23 Luke Travers (Melbourne United) dreb 7->6",
+    "2026-12-23 Sam Waardenburg (Melbourne United) dreb 2->3",
     "2026-12-10 Kody Stattmann (Tasmania JackJumpers) pts 1->4",
     "2026-12-10 Kody Stattmann (Tasmania JackJumpers) fgm 0->1",
     "2026-12-10 Kody Stattmann (Tasmania JackJumpers) fga 4->5",
@@ -372,9 +372,9 @@
     "2026-11-21 Ryley Haywood (Tasmania JackJumpers) added from the official box score: 00:01, 0 pts, +0 (ESPN's box score leaves him out)",
     "2026-11-21 Jed Richardson (Tasmania JackJumpers) added from the official box score: 00:01, 0 pts, +0 (ESPN's box score leaves him out)"
    ],
-   "fouls": 105,
+   "fouls": 109,
    "notes": [],
-   "checkedAt": "2026-12-23T08:58:44+11:00"
+   "checkedAt": "2026-12-24T08:58:50+11:00"
   },
   "fromOfficial": [
    "2026-12-05 South East Melbourne Phoenix at Cairns Taipans: from the NBL's official box score (ESPN: Cairns Taipans points don't reconcile (101 vs 103))",
@@ -386,79 +386,79 @@
    "x": 25,
    "y": 0
   },
-  "checkedAt": "2026-12-23T08:58:44+11:00",
-  "games": 98,
+  "checkedAt": "2026-12-24T08:58:50+11:00",
+  "games": 99,
   "medianErr": 0.24,
   "mismatches": 0,
   "sources": {
-   "nbl": 196,
+   "nbl": 198,
    "espn": 0
   }
  },
  "players_status": {
-  "checkedAt": "2026-12-23T08:58:44+11:00",
-  "games": 98,
+  "checkedAt": "2026-12-24T08:58:50+11:00",
+  "games": 99,
   "mismatches": 0
  },
  "lineups_status": {
-  "checkedAt": "2026-12-23T08:58:44+11:00",
-  "games": 98,
+  "checkedAt": "2026-12-24T08:58:50+11:00",
+  "games": 99,
   "invalid": 0,
   "method": "Who is on the floor: the NBL's own play-by-play (every substitution recorded) wherever it reproduces the official box score - every player's minutes and plus-minus (nbl_lineups.py); otherwise solved from ESPN play-by-play and matched to each player's official minutes and plus-minus (oncourt.py)",
   "fit": {
-   "teamGames": 196,
+   "teamGames": 198,
    "minutesOver30s": 0,
    "plusMinusOff": 1,
    "actionsOffCourt": 0,
    "unrecordedSwapsPerTeamGame": 0.1
   },
   "sources": {
-   "nbl": 195,
+   "nbl": 197,
    "espn": 1
   },
   "notes": [
-   "lineups by team-game: espn 1, nbl 195",
+   "lineups by team-game: espn 1, nbl 197",
    "2026-10-02 Adelaide 36ers at Illawarra Hawks Illawarra Hawks: NBL play-by-play not used (Illawarra Hawks: 4 on the floor in period 1 with 361s left; Illawarra Hawks: 4 on the floor in period 1 with 358s left; Illawarra Hawks: 4 on the floor in period 1 with 358s left)"
   ]
  },
  "pshots_status": {
-  "checkedAt": "2026-12-23T08:58:44+11:00",
-  "games": 98,
+  "checkedAt": "2026-12-24T08:58:50+11:00",
+  "games": 99,
   "basket": {
    "x": 25,
    "y": 0
   },
   "sources": {
-   "nbl": 196,
+   "nbl": 198,
    "espn": 0
   },
   "badTeamGames": 0,
   "notes": [
-   "shots by team-game: nbl 196"
+   "shots by team-game: nbl 198"
   ],
   "method": "Every shot from the NBL's own play-by-play (position, shooter, two or three) wherever it reproduces this site's box score (nbl_shots.py); otherwise ESPN's play-by-play (pshots.py)",
   "frame": "x across the court 0-50 ft with the basket at 25, y = feet from the basket toward halfway"
  },
  "events_status": {
-  "checkedAt": "2026-12-23T08:58:44+11:00",
-  "games": 98,
+  "checkedAt": "2026-12-24T08:58:50+11:00",
+  "games": 99,
   "badTeamGames": 0,
   "sources": {
-   "nbl": 195,
+   "nbl": 197,
    "espn": 1
   },
   "notes": [
-   "events by team-game: espn 1, nbl 195",
+   "events by team-game: espn 1, nbl 197",
    "2026-10-02 Adelaide 36ers at Illawarra Hawks Illawarra Hawks: NBL events not used (Illawarra Hawks: 4 on the floor in period 1 with 361s left; Illawarra Hawks: 4 on the floor in period 1 with 358s left; Illawarra Hawks: 4 on the floor in period 1 with 358s left)"
   ],
   "method": "Rotations, clutch, possessions and assists from the NBL's own play-by-play wherever its lineups reproduce the official box score (nbl_events.py); otherwise from ESPN's (events.py)"
  },
  "periods_status": {
-  "checkedAt": "2026-12-23T08:58:44+11:00",
-  "games": 98,
+  "checkedAt": "2026-12-24T08:58:50+11:00",
+  "games": 99,
   "notes": [
-   "team stats by period: 98 by period",
-   "players by period: 74 every player adds up, 24 some fields left out; fields left out: {'tov': 2, 'ast': 5, 'dreb': 8, 'oreb': 17, 'pf': 3}",
+   "team stats by period: 99 by period",
+   "players by period: 75 every player adds up, 24 some fields left out; fields left out: {'tov': 2, 'ast': 5, 'dreb': 8, 'oreb': 17, 'pf': 3}",
    "2026-09-20 Andrew Carr: by quarter doesn't add up to the box score for tov",
    "2026-09-20 Matthew Dellavedova: by quarter doesn't add up to the box score for tov",
    "2026-10-04 Sam Mennenga: by quarter doesn't add up to the box score for ast",
