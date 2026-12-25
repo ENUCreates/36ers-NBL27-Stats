@@ -237,7 +237,8 @@ def rosetta_current(dest):
     """Current-season official data straight from the NBL's API, in the same row shapes as the nblR files:
     -> (res rows, box rows, team rows, roster profiles, play-by-play). Same-day, unlike the weekly nblR files.
     play-by-play: {match id: {'home', 'away', 'players', 'teams', 'plays', 'periods'}} for nbl_lineups.py, nbl_shots.py,
-    nbl_events.py and nbl_periods.py - the plays in the feed's own order (game order), each {per, pt (period type), clock, type, sub,
+    nbl_events.py and nbl_periods.py - the plays in the feed's own order (game order), or in clock order where its copy of the
+    game came jumbled ('jumbled', nbl_lineups.in_order), each {per, pt (period type), clock, type, sub,
     ok (made), team, pid, aid (the feed's action id), s1/s2 (the feed's running score)}, and for a shot its court
     position {x, y} (percent of the court's length and width)."""
     lst = rget(f"nbl/matches/in/season/{ROSETTA_YEAR}?limit=400", dest, fresh=True)["data"]
@@ -328,10 +329,11 @@ def rosetta_current(dest):
                 c = a.get("coordinates") or {}
                 row["x"], row["y"] = c.get("x"), c.get("y")
             A.append(row)
+        import nbl_lineups as NL
+        A, jumbled = NL.in_order(A)
         pbp[m["id"]] = {"home": site(d.get("home_team") or m.get("home_team")), "away": site(d.get("away_team") or m.get("away_team")),
-                        "players": P, "teams": T, "plays": A, "periods": Q}
+                        "players": P, "teams": T, "plays": A, "periods": Q, "jumbled": jumbled}
         if any(x.get("calc") for x in prow):
-            import nbl_lineups as NL
             got = NL.fill(pbp[m["id"]])
             for x in P + [r for r in box if r["match_id"] == m["id"]]:
                 i, new = x.get("pid") or x.get("player_id"), "pid" in x

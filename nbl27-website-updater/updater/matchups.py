@@ -8,9 +8,10 @@ For each game:
   why     how the model got the percentage: both teams' strength (point margin a game on a neutral court, with
           shooting luck taken out, adjusted for opponents and pulled toward average for small samples), the home
           edge, the expected margin and the chance; plus how each team's strength is built (actual margin ->
-          without shooting luck -> after opponents and sample size)
+          without shooting luck -> after opponents and sample size); and what the Impact ratings of the players expected
+          to play say (ladder.py: their share of the expected margin)
   facts   the key matchup facts, most important first, each tagged: in the % (strength, shooting luck, who's
-          available: availability.py) or not (rest: no measurable effect in 1,466 NBL games since 2015), or context
+          available: availability.py, the Impact ratings) or not (rest: no measurable effect in 1,466 NBL games since 2015), or context
           (head to head, form, style of play, home/away, close games)
   tape    both teams' season numbers with league ranks (the same formulas as the League table)
   h2h     this season's earlier meetings; rest days; injury list; leading scorers
@@ -242,6 +243,9 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
     av = g.get("avail") if state == "pre" else None
     if av:
         why.update(adjH=av["h"], adjA=av["a"], availH=av["hp"], availA=av["ap"])
+    im = g.get("imp") if state == "pre" else None
+    if im:                                   # the tip mixes both: the team strengths' margin and the Impact ratings'
+        why["imp"] = {k: im[k] for k in ("share", "team", "ratings", "h", "a")}
     for t in (H, A):
         mg = S[t].get("margin") if S[t]["gp"] else None
         why["build"][t] = {"margin": round(mg, 1) if mg is not None else None, "luck": R[t]["luck"],
@@ -307,6 +311,16 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
                 txt += " " + " and ".join(f"{r['name']} has missed {r['missed']} of {r['teamGames']} games" for r in old) \
                        + ", so that absence is already mostly in their numbers."
             F.append({"k": "out", "t": txt})
+    # the Impact ratings (in the %): each expected line-up and the players who move it most
+    if im:
+        for t, r, top in ((H, im["h"], im["hp"]), (A, im["a"], im["ap"])):
+            F.append({"k": "imp", "t": f"{SHORT.get(t, t)}: the players expected to play rate {sgn(r)} points a game together. The biggest parts: "
+                      + ", ".join(f"{n} {sgn(x)} per 100 possessions in {q:.0f} minutes" if i == 0 else f"{n} {sgn(x)} in {q:.0f}"
+                                  for i, (n, q, x) in enumerate(top)) + "."})
+        if (im["team"] > 0) != (im["ratings"] > 0) and min(abs(im["team"]), abs(im["ratings"])) >= 0.05:
+            side = lambda v: f"{SHORT.get(H, H) if v > 0 else SHORT.get(A, A)} by {abs(v):.1f}"
+            F.append({"k": "imp", "t": f"The two parts of this tip don't agree: team results have {side(im['team'])}, the Impact ratings "
+                      f"{side(im['ratings'])}. In 124 past games like that, the ratings' pick won 68 and the team results' 56: close to a coin flip."})
     # 3. head to head this season
     met = sorted([x for x in games_before if {x["home"]["team"], x["away"]["team"]} == {H, A}], key=lambda x: x["date"])
     h2h = [{"date": x["date"], "home": x["home"]["team"], "away": x["away"]["team"], "hs": x["home"]["pts"], "as": x["away"]["pts"]} for x in met]

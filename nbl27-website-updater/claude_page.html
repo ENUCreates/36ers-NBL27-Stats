@@ -235,6 +235,13 @@ span.pmin{padding-right:6px;cursor:default}
 .tpick .tchip:focus-visible{outline-offset:-2px}
 .tpick .tchip.all{min-width:0;padding-inline:14px}
 @container view (max-width:760px){.tpick{width:100%}.tpick .tchip{flex:1 1 0;min-width:0;padding-inline:2px}.tpick .tchip.all{flex:0 0 auto;padding-inline:12px}}
+/* League table between phone and wide screen: the filters wrap together and the column chooser joins the coaching-era row,
+   so no control is left on a line of its own */
+@media (min-width:640px){@container view (max-width:1110px){
+  #view-league .gfbar:not([hidden]){display:inline-flex;flex-wrap:wrap;gap:10px 12px;max-width:100%}
+  #view-league .erabars:not([hidden]){flex:1 1 auto}
+  #view-league .tools>.push{order:6}
+}}
 /* on/off */
 .swl{display:inline-flex;align-items:center;gap:9px;min-height:var(--ctl)}
 .swk{font:500 13px/1 var(--body);color:var(--muted)}
@@ -435,6 +442,12 @@ table.st td.tm{font-weight:500}
 table.st tr.sg td{height:auto;padding-top:18px;padding-bottom:7px;color:var(--ink);font:650 13px/1.2 var(--body);text-align:left}
 table.st tr.sg:first-child td{padding-top:13px}
 table.st tr.sg:hover td{background:none}
+/* shots by type and by time: long column names wrap; a second header row inside the table for its second part */
+table.sct th{white-space:normal}
+table.sct th,table.sct td{padding-inline:6px}
+table.sct td{height:38px}
+table.sct tbody th{height:auto;padding-top:22px}
+table.sct tbody tr:hover>th{background:var(--bg)}
 /* a long label (Opp pts per OREB possession) wraps rather than pushing Rank off a phone */
 .sitcard table.st td.tm{white-space:normal}
 @container view (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.ff{grid-template-columns:104px minmax(0,1fr) 42px 38px;gap:12px 10px}}
@@ -1031,6 +1044,7 @@ footer .fblock span{break-inside:avoid}
   <section id="view-league">
     <div class="tools">
       <div id="lviews" role="group" aria-label="Table"></div>
+      <div class="seg" id="lside" role="group" aria-label="Whose numbers" hidden></div>
       <div class="gfbar" id="gfbar"></div>
       <div class="erabars" id="lgera" hidden></div>
       <label class="pmin push" for="lgcolbtn"><button class="selbtn" id="lgcolbtn" aria-expanded="false" aria-controls="lgcols" title="Choose which columns to show">All</button></label>
@@ -1075,6 +1089,7 @@ footer .fblock span{break-inside:avoid}
         <button class="chip" id="pv-adv" aria-pressed="true">Advanced</button>
         <button class="chip" id="pv-box" aria-pressed="false">Per game</button>
         <button class="chip" id="pv-shot" aria-pressed="false">Shot chart</button>
+        <button class="chip" id="pv-types" aria-pressed="false">Shot types</button>
         <button class="chip" id="pv-onoff" aria-pressed="false">On/Off</button>
         <button class="chip" id="pv-clutch" aria-pressed="false">Clutch</button>
         <button class="chip" id="pv-ast" aria-pressed="false">Assists</button>
@@ -1210,6 +1225,8 @@ footer .fblock span{break-inside:avoid}
       <span>Transition = possession after a steal or DREB with the first shot, FT or turnover inside 7 seconds. Points after an offensive rebound on those possessions count as second chance, not transition.</span>
       <span>Second chance = points after an OREB in the same possession.</span>
       <span>Points off turnovers = points on possessions that start with an opponent turnover.</span>
+      <span>Shot types = the league scorers' label on each shot. Catch & shoot or off the dribble (pull-ups and step-backs) for threes.</span>
+      <span>First action = the first shot, FT or turnover of a possession, timed on the game clock from getting the ball.</span>
       <span>Clutch = last 5:00 of the 4th quarter or OT with the margin 5 or fewer.</span>
       <span>On/Off = team ratings per 100 possessions with a player on / off the floor.</span>
     </div></details>
@@ -1410,7 +1427,7 @@ const COLS=[
   {g:"Shooting & style",k:"stl",l:"STL%",fmt:pct,better:1},
   {g:"Shooting & style",k:"blk",l:"BLK%",fmt:pct,better:1},
 ];
-function rankOf(k,name){const c=(typeof ALLCOLS!=="undefined"?ALLCOLS:COLS).find(c=>c.k===k)||{better:1};const dir=c.better===-1?1:-1;
+function rankOf(k,name){const c=(typeof ALLCOLS!=="undefined"?ALLCOLS:COLS).find(c=>c.k===k)||{better:1};const dir=c.better===-1||c.asc?1:-1;   // asc: neither better, lowest first
   const s=ROWS.filter(r=>r[k]!=null).sort((a,b)=>dir*(a[k]-b[k]));const i=s.findIndex(r=>r.name===name);return i<0?null:i+1}
 const nsort=(a,b)=>(a==null)-(b==null)||0;
 
@@ -1485,17 +1502,17 @@ function renderGF(){gfBar(document.getElementById("gfbar"),GF,"gf",null,"W–L a
 
 function renderLeague(){
   const el=document.getElementById("league");renderGF();renderLviews();
-  const V=LVIEWS[lview]||LVIEWS.main,hid=lgHidden(lview),showWL=!hid.has("wl");
+  const V=LVIEWS[lview]||LVIEWS.main,VC=lvCols(V),vdef=lvDef(V),hid=lgHidden(lview),showWL=!hid.has("wl");
   // the columns still shown; a group's first shown column carries the separator line
-  const COLS=V.cols.filter(c=>!hid.has(c.k)).map((c,i,a)=>({...c,sep:i>0&&a[i-1].g!==c.g?1:0}));
-  colPicker("lgcolbtn","lgcols",[{k:"wl",l:"W–L",g:""}].concat(V.cols.map(c=>({k:c.k,l:c.l,g:c.g}))),hid,lgOpen,saveLghide,renderLeague);
+  const COLS=VC.filter(c=>!hid.has(c.b||c.k)).map((c,i,a)=>({...c,sep:i>0&&a[i-1].g!==c.g?1:0}));
+  colPicker("lgcolbtn","lgcols",[{k:"wl",l:"W–L",g:""}].concat(VC.map(c=>({k:c.b||c.k,l:c.l,g:c.g}))),hid,lgOpen,saveLghide,renderLeague);
   if(sortKey!=="name"&&!(sortKey==="wl"&&showWL)&&!COLS.some(c=>c.k===sortKey)){   // the sorted column was hidden
-    sortKey=COLS.some(c=>c.k===V.def)?V.def:showWL?"wl":COLS[0]?COLS[0].k:"name";sortDir=sortKey==="name"||(V.cols.find(c=>c.k===sortKey)||{}).better===-1?1:-1}
+    sortKey=COLS.some(c=>c.k===vdef)?vdef:showWL?"wl":COLS[0]?COLS[0].k:"name";sortDir=sortKey==="name"||(VC.find(c=>c.k===sortKey)||{}).better===-1?1:-1}
   const FD=frontData(),LGF=FD.lg;
   if(!ROWS.length){el.innerHTML=emptyMsg();renderTeamStats();return}
   if(!FD.rows.length){el.innerHTML=`<div class="empty"><strong>No games in this window</strong>Pick another month or more games.</div>`;renderTeamStats();return}
   // rank among the teams in the table (the filtered games when a filter is on)
-  const rankIn=(k,name)=>{const c=V.cols.find(c=>c.k===k)||{better:1},dir=c.better===-1?1:-1;
+  const rankIn=(k,name)=>{const c=VC.find(c=>c.k===k)||{better:1},dir=c.better===-1?1:-1;
     const s=FD.rows.filter(r=>r[k]!=null).sort((a,b)=>dir*(a[k]-b[k]));const i=s.findIndex(r=>r.name===name);return i<0?null:i+1};
   const rows=FD.rows.slice().sort((a,b)=>{if(sortKey==="name")return sortDir*a.name.localeCompare(b.name);
     if(sortKey==="wl")return sortDir*((a.w/a.gp)-(b.w/b.gp)||a.net-b.net);
@@ -1709,6 +1726,7 @@ function teamSheet(name){
       <td>${f1(g.poss)}</td><td>${f1(g.ortg)}</td><td>${f1(g.drtg)}</td><td>${sgn(g.ortg-g.drtg)}</td><td>${pct(g.efg)}</td><td>${pct(g.oefg)}</td>
       <td><a href="${g.src}" target="_blank" rel="noopener">box</a></td></tr>`}).join("")}</tbody></table></div></div>`;
   el.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{shotMode=b.dataset.sm;renderTeam()});
+  [["ty",v=>tyMode=v],["tm",v=>tmMode=v]].forEach(([k,set])=>el.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>{set(b.dataset[k]);renderTeam();el.querySelector(`[data-${k}="${b.dataset[k]}"]`)?.focus({preventScroll:true})}));
   el.querySelectorAll("[data-sit]").forEach(b=>b.onclick=()=>{sitMode=b.dataset.sit;renderTeam();el.querySelector(`[data-sit="${sitMode}"]`)?.focus({preventScroll:true})});
   el.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{if(b.dataset.goto==="injuries"){isel=current;try{localStorage.setItem("nbl27-inj",isel)}catch(e){}}show(b.dataset.goto)});
 }
@@ -1917,11 +1935,11 @@ function renderPlayers(){
   const pick=document.getElementById("ppicker");
   pick.innerHTML=tchips(current);
   pick.querySelectorAll("button").forEach(b=>b.onclick=()=>{current=b.dataset.team;try{localStorage.setItem("nbl27-team",current)}catch(e){}renderPlayers()});
-  ["adv","box","shot","onoff","clutch","ast"].forEach(v=>document.getElementById("pv-"+v).setAttribute("aria-pressed",pview===v));
+  ["adv","box","shot","types","onoff","clutch","ast"].forEach(v=>document.getElementById("pv-"+v).setAttribute("aria-pressed",pview===v));
   eraBar(document.getElementById("pera"),byCode[current],renderPlayers);
   gfBar(document.getElementById("pgfbar"),PGF,"pgf",byCode[current],"every view counts only those games",()=>{savePGF();renderPlayers()});
   document.getElementById("pphoto").setAttribute("aria-checked",pphotos);
-  document.getElementById("pmin-wrap").hidden=["shot","clutch","ast"].includes(pview);
+  document.getElementById("pmin-wrap").hidden=["shot","types","clutch","ast"].includes(pview);
   document.getElementById("pcol-wrap").hidden=pview==="shot";
   const tn=byCode[current],keep=gfKeep(PGF,eraKeep(tn));
   // a window with none of this team's games (say games 20 to 25 before game 20): say so instead of empty tables
@@ -1930,6 +1948,7 @@ function renderPlayers(){
     document.getElementById("players").innerHTML=`<div class="panel"><div class="empty"><strong>No games in this window</strong>${disp(tn)} haven't played a game that fits. Pick another month or range, or show all games.</div></div>`;return}
   if(pview==="shot"){document.getElementById("pcols").hidden=true;renderShotChart(keep);return}
   document.getElementById("pmin").value=String(pminVal);
+  if(pview==="types"){renderPTypes(document.getElementById("players"),byCode[current],keep);return}
   if(pview==="onoff"){renderOnOff(document.getElementById("players"),byCode[current],keep);return}
   if(pview==="clutch"){renderPClutch(document.getElementById("players"),byCode[current],keep);return}
   if(pview==="ast"){renderAssists(document.getElementById("players"),byCode[current],keep);return}
@@ -2304,27 +2323,55 @@ const f2=v=>v==null||!isFinite(v)?"–":nz(v.toFixed(2));
 const dv=(a,b)=>b>0?a/b:null;
 const z9=()=>Array.from({length:9},()=>({m:0,a:0}));
 const RVAL=[2,2,2,3,3,3,3,3];
+// ---- how and when each shot was taken ----
+// A stored shot is [x, y, made, zone, type, seconds]: type = the league scorers' own label on it, in nine groups (7 and 8:
+// plain jump-shot twos, heaves and shots with no label, shown as "Other"); seconds = since his team got the ball, -1 after
+// an offensive rebound, -2 not known (nbl_shots.py). Possessions are timed the same way, to their first shot, free throw
+// or turnover (nbl_events.py: 'time' = [possessions, points] under 8 seconds, 8 to 16, 16 or more; 'tsec' = the seconds)
+const STYPE=["Catch & shoot 3","Off-the-dribble 3","Drives","Layups & dunks","Floaters","Pull-up 2s","Post moves"];
+const STIME=["Under 8 seconds","8 to 16 seconds","16+ seconds","Second chance"];
+const blankT=()=>({a:0,m:0,p:0,y:Array.from({length:9},()=>({m:0,a:0})),t:Array.from({length:5},()=>({m:0,a:0,p:0}))});
+function tallyT(shots){   // null when a shot has no label (a game from ESPN's shot log)
+  const r=blankT();
+  for(const s of shots){if(s.length<6)return null;const y=r.y[s[4]],t=r.t[s[5]===-1?3:s[5]<0?4:s[5]<8?0:s[5]<16?1:2];
+    r.a++;y.a++;t.a++;if(s[2]){const v=s[4]<2||s[4]===8?3:2;r.m++;y.m++;t.m++;t.p+=v;r.p+=v}}
+  return r}
+const addT=(r,q)=>{r.a+=q.a;r.m+=q.m;r.p+=q.p;q.y.forEach((x,i)=>{r.y[i].m+=x.m;r.y[i].a+=x.a});q.t.forEach((x,i)=>{r.t[i].m+=x.m;r.t[i].a+=x.a;r.t[i].p+=x.p});return r};
+const blankB=()=>({n:[[0,0],[0,0],[0,0]],sec:0});
+const addB=(r,q)=>{q.n.forEach((x,i)=>{r.n[i][0]+=x[0];r.n[i][1]+=x[1]});r.sec+=q.sec;return r};
+// a team's row: share of its shots and FG% by type, share and eFG% by time, share of its possessions and points each by
+// time, average seconds to the first action (p = "" its own, "o" its opponents')
+function typeKeys(r,q,b,p){
+  r[p+"ty"]=q&&q.a?q:null;r[p+"tb"]=b&&b.n.some(x=>x[0])?b:null;
+  const T=r[p+"ty"],B=r[p+"tb"],n=B?B.n.reduce((t,x)=>t+x[0],0):0;
+  STYPE.forEach((_,i)=>{const x=T?.y[i];r[p+"y"+i+"s"]=x?x.a/T.a:null;r[p+"y"+i+"f"]=x?dv(x.m,x.a):null});
+  const t3=T?T.y[0].a+T.y[1].a:0;r[p+"yod"]=t3?T.y[1].a/t3:null;r[p+"yrim"]=T?(T.y[2].a+T.y[3].a)/T.a:null;   // threes off the dribble; drives, layups and dunks
+  STIME.forEach((_,i)=>{const x=T?.t[i];r[p+"t"+i+"s"]=x?x.a/T.a:null;r[p+"t"+i+"e"]=x?dv(x.p/2,x.a):null});
+  [0,1,2].forEach(i=>{const x=B?.n[i];r[p+"b"+i+"s"]=x?x[0]/n:null;r[p+"b"+i+"p"]=x?dv(x[1],x[0]):null});
+  r[p+"bsec"]=B?B.sec/n:null}
 
 function computeExtras(keep){
   if(!ROWS.length)return;
   const B=shotBasket();
   // ---- shot quality: every shot valued at the league's points per attempt from its region ----
-  const SQ={},L=z9();
+  const SQ={},L=z9(),LT=blankT();
   PSHOTS.forEach(d=>{if(!d.date||d.date<SEASON_START)return;const names=Object.keys(d.teams||{});if(names.length!==2)return;
     names.forEach((n,i)=>{const T=d.teams[n];if(!T||T.ok===false)return;const o=names[1-i];
       const kn=!keep||keep(n,d.date),ko=!keep||keep(o,d.date);if(!kn&&!ko)return;
-      const sh=[];for(const p of Object.values(T.p||{}))(p.s||[]).forEach(s=>sh.push(s));const z=tally9(sh,B);
-      const A=SQ[n]||(SQ[n]={own:z9(),opp:z9()}),O=SQ[o]||(SQ[o]={own:z9(),opp:z9()});
+      const sh=[];for(const p of Object.values(T.p||{}))(p.s||[]).forEach(s=>sh.push(s));const z=tally9(sh,B),y=tallyT(sh);
+      const nw=()=>({own:z9(),opp:z9(),ty:blankT(),oty:blankT()}),A=SQ[n]||(SQ[n]=nw()),O=SQ[o]||(SQ[o]=nw());
+      if(y){if(kn){addT(A.ty,y);addT(LT,y)}if(ko)addT(O.oty,y)}
       z.forEach((r,k)=>{if(kn){A.own[k].m+=r.m;A.own[k].a+=r.a;L[k].m+=r.m;L[k].a+=r.a}if(ko){O.opp[k].m+=r.m;O.opp[k].a+=r.a}})})});
   const pps=L.map((r,k)=>k<8&&r.a?RVAL[k]*r.m/r.a:0);
   const prof=z=>{const a=z.slice(0,8).reduce((t,r)=>t+r.a,0);if(!a)return null;
     const x=z.slice(0,8).reduce((t,r,k)=>t+r.a*pps[k],0)/a/2,e=z.slice(0,8).reduce((t,r,k)=>t+RVAL[k]*r.m,0)/a/2;
     return {x,e,s:e-x,rim:z[0].a/a,paint:z[1].a/a,mid:z[2].a/a,c3:(z[3].a+z[4].a)/a,ab3:(z[5].a+z[6].a+z[7].a)/a}};
   // ---- situational scoring + clutch from the events docs ----
-  const S={};const blank=()=>({g:0,og:0,poss:0,tr:[0,0],sc:[0,0],pot:0,oposs:0,otr:[0,0],osc:[0,0],opot:0,
+  const S={};const blank=()=>({g:0,og:0,poss:0,tr:[0,0],sc:[0,0],pot:0,oposs:0,otr:[0,0],osc:[0,0],opot:0,b:blankB(),ob:blankB(),
     c:{g:0,w:0,l:0,sec:0,f:{},a:{}}});
   seasonEv().forEach(d=>{const names=Object.keys(d.teams);
     names.forEach((n,i)=>{if(keep&&!keep(n,d.date))return;const o=names[1-i],T=d.teams[n],O=d.teams[o];const s=S[n]||(S[n]=blank());
+      if(T.time)addB(s.b,{n:T.time,sec:T.tsec});if(O?.time)addB(s.ob,{n:O.time,sec:O.tsec});
       if(T.ok){s.g++;const np=Object.values(T.poss||{}).reduce((t,v)=>t+v[0],0);s.poss+=np;s.tr[0]+=T.trans[0];s.tr[1]+=T.trans[1];s.sc[0]+=T.sc[0];s.sc[1]+=T.sc[1];
         s.pot+=(T.poss?.steal?.[1]||0)+(T.poss?.dto?.[1]||0);
         if((T.clutch?.sec||0)>0){const c=s.c;c.g++;c.sec+=T.clutch.sec;
@@ -2334,6 +2381,7 @@ function computeExtras(keep){
       if(O&&O.ok){s.og++;s.oposs+=Object.values(O.poss||{}).reduce((t,v)=>t+v[0],0);s.otr[0]+=O.trans[0];s.otr[1]+=O.trans[1];s.osc[0]+=O.sc[0];s.osc[1]+=O.sc[1];
         s.opot+=(O.poss?.steal?.[1]||0)+(O.poss?.dto?.[1]||0)}})});
   const fill=(r,sq,s)=>{
+    typeKeys(r,sq?.ty,s?.b,"");typeKeys(r,sq?.oty,s?.ob,"o");
     const p=sq&&prof(sq.own),q=sq&&prof(sq.opp);
     Object.assign(r,{xefg:p?.x??null,sefg:p?.e??null,smk:p?.s??null,rim:p?.rim??null,pmid:p?.mid??null,c3r:p?.c3??null,ab3r:p?.ab3??null,
       oxefg:q?.x??null,osefg:q?.e??null,osmk:q?.s??null,orim:q?.rim??null,opmid:q?.mid??null,oc3r:q?.c3??null,oab3r:q?.ab3??null});
@@ -2349,8 +2397,9 @@ function computeExtras(keep){
   // league average: pooled
   const all=blank();Object.values(S).forEach(s=>{for(const k of["g","og","poss","pot","oposs","opot"])all[k]+=s[k];
     for(const k of["tr","sc","otr","osc"]){all[k][0]+=s[k][0];all[k][1]+=s[k][1]}
+    addB(all.b,s.b);addB(all.ob,s.ob);
     const c=s.c;all.c.g+=c.g;all.c.w+=c.w;all.c.l+=c.l;all.c.sec+=c.sec;for(const side of["f","a"])for(const[k,v]of Object.entries(c[side]))all.c[side][k]=(all.c[side][k]||0)+v});
-  const lsq={own:L,opp:L};fill(LG,lsq,Object.keys(S).length?all:null);
+  const lsq={own:L,opp:L,ty:LT,oty:LT};fill(LG,lsq,Object.keys(S).length?all:null);
   LG.cwp=null;LG.cpm=null;LG.cmin=null;LG.cg=null;
   // pooled clutch for and against are the same points, so league net is 0 by construction; show the per-team average ORtg instead
   if(Object.keys(S).length){LG.cnet=0;LG.cdrtg=LG.cortg}
@@ -2393,25 +2442,43 @@ const LVIEWS={
     {g:"Clutch ratings",k:"cnet",l:"Net",fmt:sgn,better:1},
     {g:"Clutch offence",k:"cefg",l:"eFG%",fmt:pct,better:1,sep:1},
     {g:"Clutch offence",k:"ctov",l:"TOV%",fmt:pct,better:-1},
-    {g:"Clutch offence",k:"cftr",l:"FT rate",fmt:pct,better:1}]}
+    {g:"Clutch offence",k:"cftr",l:"FT rate",fmt:pct,better:1}]},
+  types:{label:"Shot types",def:"y0f",sides:1,cols:STYPE.flatMap((g,i)=>[{g,k:`y${i}s`,l:"% of shots",fmt:pct,better:0,sep:i?1:0},{g,k:`y${i}f`,l:"FG%",fmt:pct,better:1}])},
+  time:{label:"Timing",def:"b0p",sides:1,cols:[{g:"To first action",k:"bsec",l:"Avg secs",fmt:f1,better:0,asc:1}].concat(
+    STIME.slice(0,3).flatMap((g,i)=>[{g,k:`b${i}s`,l:"% of poss",fmt:pct,better:0,sep:1},{g,k:`b${i}p`,l:"Pts/poss",fmt:f2,better:1}]))}
 };
+// the views with a switch show opponents' numbers from the same columns: b = the team's own key (a hidden column stays hidden)
+Object.values(LVIEWS).forEach(v=>{if(v.sides)v.ocols=v.cols.map(c=>({...c,b:c.k,k:"o"+c.k,better:c.better?-c.better:0}))});
+let lside="own";try{if(localStorage.getItem("nbl27-lside")==="opp")lside="opp"}catch(e){}
+const lvCols=V=>V.sides&&lside==="opp"?V.ocols:V.cols,lvDef=V=>V.sides&&lside==="opp"?"o"+V.def:V.def;
 // plus rank directions for team-sheet-only keys (the situational card's Opposition view): fewer points allowed ranks
 // 1st; the share of opponent possessions in transition is style, unranked by colour like the team's own share
-const ALLCOLS=[...Object.values(LVIEWS).flatMap(v=>v.cols),{k:"otrfreq",better:0},{k:"otrppp",better:-1},{k:"oscppp",better:-1}];
+const ALLCOLS=[...Object.values(LVIEWS).flatMap(v=>v.cols.concat(v.ocols||[])),...STIME.flatMap((_,i)=>[{k:`t${i}e`,better:1},{k:`ot${i}e`,better:-1}]),...["yod","yrim","oyod","oyrim"].map(k=>({k,better:0})),{k:"otrfreq",better:0},{k:"otrppp",better:-1},{k:"oscppp",better:-1}];
 if(!LVIEWS[lview])lview="main";
+const TYNOTES=["Shot types: how the league's scorers labelled each shot. Off-the-dribble 3 = pull-up and step-back threes. Drives = driving layups and euro steps. Layups & dunks include reverses, alley-oops and tip-ins. Pull-up 2s include step-backs. Post moves = hooks, turnarounds and fadeaways",
+  "Left over: plain jump-shot twos, heaves and shots with no label, about 1 shot in 20. They count in the % of shots",
+  "Scorers lean a little from arena to arena on catch-and-shoot or off the dribble, on post moves and on plain jump shots (Illawarra's call the most threes catch-and-shoot, Sydney's the fewest). Drives, layups, dunks and floaters are labelled alike everywhere"];
+const TMNOTES=["First action = the first shot, free throw or turnover of a possession, timed on the game clock from when the team got the ball: a defensive rebound, a steal or turnover, the other team's basket or the start of a quarter",
+  "Pts/poss = all the points of those possessions, second chances included"];
 const LNOTES={sq:["xeFG% = the eFG% a team would shoot taking its shots at League Ave accuracy from each zone (shot quality)","Shot-making = eFG% − xeFG%, in percentage points","Zones: restricted area, paint, mid-range, both corner 3s, both wings and the top"],
   sit:["Transition = possession after a steal or defensive rebound with the first shot, free throw or turnover inside 7 seconds","Second chance = points after an offensive rebound in the same possession","Points off turnovers = points on possessions that start with an opponent turnover"],
-  clutch:["Clutch = last 5:00 of the 4th quarter or overtime with the margin 5 or fewer","W–L = result of games that had clutch time","League Ave ORtg and DRtg are the same pooled figure"]};
+  clutch:["Clutch = last 5:00 of the 4th quarter or overtime with the margin 5 or fewer","W–L = result of games that had clutch time","League Ave ORtg and DRtg are the same pooled figure"],
+  types:TYNOTES,time:TMNOTES};
 
 function renderLviews(){
   const el=document.getElementById("lviews");if(!el)return;
   el.innerHTML=Object.entries(LVIEWS).map(([k,v])=>`<button class="chip" data-v="${k}" aria-pressed="${k===lview}">${v.label}</button>`).join("");
   el.querySelectorAll("button").forEach(b=>b.onclick=()=>{lview=b.dataset.v;try{localStorage.setItem("nbl27-lview",lview)}catch(e){}
-    const v=LVIEWS[lview];sortKey=v.def;sortDir=(v.cols.find(c=>c.k===v.def)||{}).better===-1?1:-1;renderLeague()});
+    const v=LVIEWS[lview];sortKey=lvDef(v);sortDir=(lvCols(v).find(c=>c.k===sortKey)||{}).better===-1?1:-1;renderLeague()});
+  const sw=document.getElementById("lside"),V=LVIEWS[lview];sw.hidden=!V.sides;if(!V.sides){sw.innerHTML="";return}
+  sw.innerHTML=[["own","Team"],["opp","Opponents"]].map(([k,l])=>`<button class="chip" data-ls="${k}" aria-pressed="${k===lside}">${l}</button>`).join("");
+  sw.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.ls===lside)return;const i=lvCols(V).findIndex(c=>c.k===sortKey);lside=b.dataset.ls;try{localStorage.setItem("nbl27-lside",lside)}catch(e){}
+    if(i>=0){const c=lvCols(V)[i];sortKey=c.k;if(c.better)sortDir*=-1}   // the same column, best first on both sides
+    renderLeague();document.querySelector(`#lside [data-ls="${lside}"]`)?.focus({preventScroll:true})});
 }
 // the notes for both tables on the front page
 function leagueNotes(opp){
-  const bad=extrasBad(lview,gfKeep()),t=(LNOTES[lview]||[]).concat([`Green = top 3, red = bottom 3 in the league${opp?" (for opponent stats, lower allowed is better)":""}`,
+  const bad=extrasBad(lview,gfKeep()),t=(LNOTES[lview]||[]).concat([`Green = top 3, red = bottom 3 in the league${opp||(LVIEWS[lview].sides&&lside==="opp")?" (for opponent stats, lower allowed is better)":""}`,
     "Team stats: official team totals per game, including team rebounds and team turnovers. PF is fouls on players: coach and bench technical fouls (which the NBL adds to its team total) are not counted. Makes/attempts columns sort by attempts"],
     bad.length?[`Games left out (incomplete play-by-play): ${bad.join(", ")}`]:[]);
   return fold("league","Notes",t.map(x=>`<span>${x}</span>`).join(""));
@@ -2419,15 +2486,39 @@ function leagueNotes(opp){
 function extrasBad(v,keep){
   const inF=d=>!keep||Object.keys(d.teams||{}).some(n=>keep(n,d.date));
   if(v==="sq"){const s=new Set();PSHOTS.forEach(d=>{if(d.date>=SEASON_START&&inF(d)&&Object.values(d.teams||{}).some(t=>t.ok===false))s.add(gtag(d))});return [...s]}
+  if(v==="types"){const s=new Set();PSHOTS.forEach(d=>{if(d.date>=SEASON_START&&inF(d)&&Object.values(d.teams||{}).some(t=>!typedOk(t)))s.add(gtag(d))});return [...s]}
+  if(v==="time"){const s=new Set();seasonEv().forEach(d=>{if(inF(d)&&Object.values(d.teams).some(t=>!t.time))s.add(gtag(d))});return [...s]}
   if(v==="sit"||v==="clutch"){const s=new Set();seasonEv().forEach(d=>{if(inF(d)&&Object.keys(d.teams).some(n=>!evOk(d,n)))s.add(gtag(d))});return [...s]}
   return [];
 }
+
+const typedOk=T=>T.ok!==false&&Object.values(T.p||{}).every(p=>(p.s||[]).every(s=>s.length>5));   // a team's game has its shot labels
 
 // ---- team sheet cards ----
 function statTable(r,groups){
   return `<div class="scroll"><table class="st"><thead><tr><th class="tm"></th><th>${TEAMS[r.name]?.c||""}</th><th>League Ave</th><th>Rank</th></tr></thead><tbody>${
     groups.map(([g,rows])=>`<tr class="sg"><td class="tm" colspan="4">${g}</td></tr>`+rows.map(([k,l,fmt])=>`<tr><td class="tm">${l}</td><td><b>${fmt(r[k],r)}</b></td><td class="ma">${fmt(LG[k],LG)}</td><td>${rkBadge(k,r.name)}</td></tr>`).join("")).join("")}</tbody></table></div>`;
 }
+// shots by type ("type") or by when they were taken ("time") as one table: Z and L = the tallies (tallyT) of the team or
+// player and of the league. rank(i) = the rank badge beside each percentage; without it, the gap to the league. poss = [its
+// possessions, the league's, rank] puts the possessions by time above the shots. The league's own columns come last, so
+// a phone shows the rest without scrolling
+function shotTable(kind,Z,L,{rank,opp,poss}={}){
+  const ty=kind==="type",pc=ty?"FG%":"eFG%",val=x=>x&&x.a?(ty?x.m/x.a:x.p/2/x.a):null,cmp=rank?"Rank":"vs League Ave";
+  const names=ty?STYPE.concat("Other"):STIME.concat("Time not known"),cell=(T,i)=>!ty?T.t[i]:i===7?{m:T.y[7].m+T.y[8].m,a:T.y[7].a+T.y[8].a}:T.y[i];
+  const head=h=>`<tr>${h.map((x,i)=>`<th${i?"":' class="tm"'}>${x}</th>`).join("")}</tr>`;
+  const rows=names.map((n,i)=>{const z=cell(Z,i),l=cell(L,i),end=i===names.length-1;if(end&&!z.a&&(rank||!l.a||!ty))return "";
+    const v=val(z),lv=val(l),d=v!=null&&lv!=null?v-lv:null;
+    return `<tr${end?' class="avg"':""}><td class="tm">${n}</td><td class="ma">${z.m}/${z.a}</td><td>${end?pct(v):`<b>${pct(v)}</b>`}</td>${
+      rank?`<td>${end||!z.a?"":rank(i)}</td>`:`<td class="${d==null||z.a<5||end?"":(opp?-d:d)>=0?"up":"dn"}">${end?"":d==null?"–":ppt(d)}</td>`}<td>${pct(z.a/Z.a)}</td><td class="ma">${pct(lv)}</td><td class="ma">${pct(l.a/L.a)}</td></tr>`}).join("");
+  const all=`<tr class="avg"><td class="tm">All shots</td><td>${Z.m}/${Z.a}</td><td>${pct(ty?Z.m/Z.a:Z.p/2/Z.a)}</td><td></td><td>100.0</td><td>${pct(ty?L.m/L.a:L.p/2/L.a)}</td><td>100.0</td></tr>`;
+  let top="";
+  if(poss){const [B,LB,rk]=poss,n=B.n.reduce((t,x)=>t+x[0],0),ln=LB.n.reduce((t,x)=>t+x[0],0);
+    top=B.n.map((x,i)=>{const l=LB.n[i];return `<tr><td class="tm">${STIME[i]}</td><td class="ma">${x[0]}</td><td><b>${f2(dv(x[1],x[0]))}</b></td><td>${rk(i)}</td><td>${pct(x[0]/n)}</td><td class="ma">${f2(dv(l[1],l[0]))}</td><td class="ma">${pct(l[0]/ln)}</td></tr>`}).join("")}
+  const h=head([ty?"Shot type":"Shots","FGM/FGA",pc,cmp,"% of FGA",`League Ave ${pc}`,"League Ave % FGA"]);
+  return `<div class="scroll"><table class="sct"><thead>${poss?head(["Possessions","Poss","Pts/poss",cmp,"% of poss","League Ave pts/poss","League Ave % poss"]):h}</thead><tbody>${poss?top+h:""}${rows}${all}</tbody></table></div>`;
+}
+let tyMode="own",tmMode="own";
 function extrasCards(name){
   const r=ROWS.find(x=>x.name===name);if(!r)return "";
   const sqBad=extrasBad("sq"),evBad=extrasBad("sit");
@@ -2449,7 +2540,17 @@ function extrasCards(name){
   const clutch=!r.cg?`<p class="note">${r.trpg==null?"Play-by-play data is loading.":"No clutch minutes yet."}</p>`:
     `<div class="kpis">${ct("cwp","Clutch record",(v,x)=>x&&x.cg?`${x.cw}–${x.cl}`:"–")}${ct("cnet","Clutch net rtg",sgn)}${ct("cpm","Clutch +/-",v=>v==null?"–":(v>0?"+":"")+v)}${ct("cmin","Clutch minutes",f1)}</div>
     ${statTable(r,[["Clutch",[["cortg","ORtg",f1],["cdrtg","DRtg",f1],["cefg","eFG%",pct],["ctov","TOV%",pct],["cftr","FT rate",pct]]]])}`;
+  const seg=(at,on,lab)=>`<div class="seg" role="group" aria-label="${lab}"><button class="chip" data-${at}="own" aria-pressed="${on!=="opp"}">Team</button><button class="chip" data-${at}="opp" aria-pressed="${on==="opp"}">Opposition</button></div>`;
+  const yo=tyMode==="opp"?"o":"",mo=tmMode==="opp"?"o":"",tyBad=extrasBad("types"),tmBad=extrasBad("time");
+  const p1=v=>pct(v)+"%",types=!r[yo+"ty"]?`<p class="note">Shot types are loading.</p>`:`<div class="kpis two">${kpi(yo+"yod","Share of threes off the dribble",p1(r[yo+"yod"]),r.name,p1(LG[yo+"yod"]))}${kpi(yo+"yrim","Drives, layups & dunks, % of shots",p1(r[yo+"yrim"]),r.name,p1(LG[yo+"yrim"]))}</div>
+    `+shotTable("type",r[yo+"ty"],LG[yo+"ty"],{rank:i=>rkBadge(`${yo}y${i}f`,r.name)});
+  const time=!r[mo+"tb"]?`<p class="note">Play-by-play data is loading.</p>`:`<div class="kpis two">${kpi("bsec","Seconds to first action",f1(r.bsec),r.name,f1(LG.bsec))}${kpi("obsec","Opponents' seconds",f1(r.obsec),r.name,f1(LG.obsec))}</div>
+    ${shotTable("time",r[mo+"ty"],LG[mo+"ty"],{rank:i=>rkBadge(`${mo}t${i}e`,r.name),poss:[r[mo+"tb"],LG[mo+"tb"],i=>rkBadge(`${mo}b${i}p`,r.name)]})}`;
   return `<div class="grid2">
+    <div class="panel card"><div class="card-head"><h3>Shot types</h3>${seg("ty",tyMode,"Whose shots")}</div>${types}${badNote(tyBad,"shot labels")}</div>
+    <div class="panel card"><div class="card-head"><h3>Possession timing</h3>${seg("tm",tmMode,"Whose possessions")}</div>${time}${badNote(tmBad,"play-by-play")}</div>
+  </div>
+  <div class="grid2">
     <div class="panel card"><h3>Shot quality</h3>${sq}${badNote(sqBad,"shot log")}</div>
     <div class="panel card sitcard"><div class="card-head"><h3>Situational scoring</h3><div class="seg" role="group" aria-label="Whose scoring"><button class="chip" data-sit="own" aria-pressed="${!so}">Team</button><button class="chip" data-sit="opp" aria-pressed="${so}">Opposition</button></div></div>${sit}${badNote(evBad,"play-by-play")}</div>
   </div>
@@ -2503,6 +2604,38 @@ function renderOnOff(el,name,keep){
     <span>On +/- = his official box-score +/- (the team's points scored minus allowed with him on the floor) in these games; Off +/- = the team's margin in these games (${pmf(teamPM)}) minus his On +/-; On–Off +/- = On +/- − Off +/-${pmFromStints?` (${pmFromStints} game${pmFromStints>1?"s":""} without a box score: from the rebuilt floor time)`:""}</span><span>Faded rows = under 100 on-court possessions</span><span>Floor time: the NBL's own play-by-play, which records every substitution (ESPN's play-by-play, solved, for a game where the NBL's doesn't add up), checked game by game against each player's official minutes and +/-</span>
     ${bad.length?`<span>Games left out (incomplete play-by-play): ${bad.join(", ")}</span>`:""}`)}`;
   el.querySelectorAll("th button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(osort.k===k)osort.d*=-1;else osort={k,d:k==="name"||k==="onD"||k==="offD"?1:-1};renderPlayers()});
+}
+
+// ---- players: shot types ----
+// makes, attempts and FG% by type of shot, or makes, attempts and eFG% by when he took it (since his team got the ball)
+let tymode="type",tysort={k:"a",d:-1};try{if(localStorage.getItem("nbl27-ptype")==="time")tymode="time"}catch(e){}
+function renderPTypes(el,name,keep){
+  if(!PSHOTS.length){document.getElementById("pcols").hidden=true;el.innerHTML=`<div class="panel"><div class="empty"><strong>Shot types are loading</strong>${PSHOTMETA?.error?"Couldn't load shot data: "+PSHOTMETA.error:""}</div></div>`;return}
+  const time=tymode==="time",P={},bad=[],all=blankT();let games=0;
+  PSHOTS.forEach(d=>{const T=d.teams?.[name];if(!T||!d.date||d.date<SEASON_START||(keep&&!keep(name,d.date)))return;if(!typedOk(T)){bad.push(gtag(d));return}games++;
+    for(const[id,p]of Object.entries(T.p||{})){if(!(p.s||[]).length)continue;const x=P[id]||(P[id]={id,name:p.n,q:blankT()});if(p.n)x.name=p.n;const y=tallyT(p.s);addT(x.q,y);addT(all,y)}});
+  const names=time?STIME:STYPE,part=(q,i)=>time?q.t[i]:q.y[i],val=x=>x.a?(time?x.p/2/x.a:x.m/x.a):null;
+  const flat=x=>{const r={...x,a:x.q.a,e:dv(x.q.p/2,x.q.a)};names.forEach((_,i)=>{const z=part(x.q,i);r["a"+i]=z.a;r["v"+i]=val(z)});return r};
+  const rows=Object.values(P).map(flat),team=flat({q:all}),lg=LG?.ty?flat({q:LG.ty}):null;
+  // the column chooser hides a type (or a time) with both its columns
+  const vkey=time?"ptime":"ptypes",hid=pHidden(vkey);
+  colPicker("pcolbtn","pcols",names.map((l,i)=>({k:"c"+i,l})),hid,pOpen,savePhide,renderPlayers);
+  const G=names.map((l,i)=>({l,i})).filter(g=>!hid.has("c"+g.i));
+  if(tysort.k!=="name"&&tysort.k!=="a"&&tysort.k!=="e"&&!G.some(g=>tysort.k==="a"+g.i||tysort.k==="v"+g.i))tysort={k:"a",d:-1};   // the sorted column was hidden
+  rows.sort((x,y)=>{const k=tysort.k;if(k==="name")return tysort.d*x.name.localeCompare(y.name);const a=x[k],b=y[k];if(a==null||b==null)return (a==null)-(b==null);return tysort.d*(a-b)||y.a-x.a});
+  const arrow=k=>tysort.k===k?` data-dir="${tysort.d>0?'▲':'▼'}"`:"",th=(k,l,c)=>`<th class="${c||""}"><button data-k="${k}"${arrow(k)}>${l}</button></th>`;
+  const vc=(r,i,plain)=>{const v=r["v"+i],l=lg?.["v"+i],d=v!=null&&l!=null?v-l:null,z=!plain&&d!=null&&r["a"+i]>=20?(d>=.05?"hi":d<=-.05?"lo":""):"";
+    return `<td class="${z}"${v!=null&&l!=null&&!plain?` title="League Ave ${pct(l)}"`:""}>${z?`<span class="q">${pct(v)}</span>`:pct(v)}</td>`};
+  const line=(r,cls,first,plain,noMA)=>`<tr class="${cls}"><td class="tm pl">${first}</td><td>${noMA?"":`${r.q.m}/${r.q.a}`}</td><td>${pct(r.e)}</td>${G.map(g=>{const z=part(r.q,g.i);return `<td class="ma sep">${noMA?"":z.a?`${z.m}/${z.a}`:"–"}</td>${vc(r,g.i,plain)}`}).join("")}</tr>`;
+  el.innerHTML=`<div class="panel">
+    <div class="team-head ph"><h2>${code(name)} ${disp(name)}</h2><div class="seg" role="group" aria-label="Shots by"><button class="chip" data-pt="type" aria-pressed="${!time}">By type</button><button class="chip" data-pt="time" aria-pressed="${time}">By time</button></div><span class="rec">${gms(games)} · ${keep?"totals in these games":"season totals"}</span></div>
+    <div class="scroll"><table><thead><tr><th class="tm"></th><th class="grp" colspan="2">All shots</th>${G.map(g=>`<th class="grp sep" colspan="2">${g.l}</th>`).join("")}</tr>
+    <tr><th class="tm"><button data-k="name"${arrow("name")}>Player</button></th>${th("a","FGM/FGA")}${th("e","eFG%")}${G.map(g=>th("a"+g.i,"FGM/FGA","sep")+th("v"+g.i,time?"eFG%":"FG%")).join("")}</tr></thead>
+    <tbody>${rows.map(r=>line(r,"",ppname(r.id,r.name,name))).join("")||`<tr><td class="tm" colspan="${3+2*G.length}" style="color:var(--muted)">No shots with labels in these games.</td></tr>`}${rows.length?line(team,"teamrow","Team total",1):""}${rows.length&&lg?line(lg,"avg","League average",1,1):""}</tbody></table></div></div>
+  ${fold("ptypes","Notes",(time?["Time = seconds since his team got the ball: a defensive rebound, a steal or turnover, the other team's basket, the start of a quarter","Second chance = any shot after an offensive rebound in the same possession, putbacks included","eFG% counts a made three as one and a half makes"]:TYNOTES)
+    .concat([`Shaded = 5 points or more above or below the League Ave, from 20 attempts · totals, not per game${keep?" · League Ave: every team, whole season":""}`],bad.length?[`Games left out (no shot labels): ${bad.join(", ")}`]:[]).map(t=>`<span>${t}</span>`).join(""))}`;
+  el.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{if(b.dataset.pt===tymode)return;tymode=b.dataset.pt;try{localStorage.setItem("nbl27-ptype",tymode)}catch(e){}if(!["name","a","e"].includes(tysort.k))tysort={k:"a",d:-1};renderPlayers();document.querySelector(`#players [data-pt="${tymode}"]`)?.focus({preventScroll:true})});
+  el.querySelectorAll("th button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(tysort.k===k)tysort.d*=-1;else tysort={k,d:k==="name"?1:-1};renderPlayers()});
 }
 
 // ---- players: clutch ----
@@ -2802,6 +2935,12 @@ function playerCard(team,pid){
   const histTable=`<div class="scroll"><table><thead><tr><th class="tm">Season</th><th style="text-align:left">Team</th><th style="text-align:left">League</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FGM/A</th><th>FG%</th><th>3PM/A</th><th>3P%</th><th>FTM/A</th><th>FT%</th><th title="Plus-minus per game (NBL27 only)">+/-</th></tr></thead><tbody>${hist.map(hrow).join("")}</tbody>${carRow}</table></div>`;
   // shot chart
   const sc=PSHOTS.length?shotChartParts(team,pid,false,ek):null;
+  // his shots by type and by time (games whose shots have the league's labels)
+  const tq=blankT();if(PSHOTS.length)PSHOTS.forEach(d=>{const T=d.teams?.[team];if(!T||!T.p?.[pid]||!d.date||d.date<SEASON_START||(ek&&!ek(team,d.date))||!typedOk(T))return;addT(tq,tallyT(T.p[pid].s||[]))});
+  const ways=tq.a&&LG?.ty?`<div class="grid2">
+    <div class="panel card"><h3>How he gets his shots${eraTag(team)}</h3>${shotTable("type",tq,LG.ty)}</div>
+    <div class="panel card"><h3>When he shoots${eraTag(team)}</h3>${shotTable("time",tq,LG.ty)}</div>
+  </div>`:"";
   // connections
   const cx=EVENTS.length?connectionsFor(team,pid,ek):null;
   const bars=(L,max,empty)=>L.length?L.slice(0,6).map(x=>`<div class="cxrow"><div><div class="cxn">${pname(x.id,x.name,team)} <span class="mu">${x.p} pts</span></div><div class="cxbar" style="width:${Math.max(4,Math.round(100*x.n/max))}%"></div></div><div class="num">${x.n}</div></div>`).join(""):`<p class="note">${empty}</p>`;
@@ -2830,11 +2969,12 @@ function playerCard(team,pid){
   <div class="panel card"><div class="card-head"><h3>NBL27 shot chart${eraTag(team)}</h3>${sc?`<span class="rec">${sc.fga} FGA · ${pct(sc.fga?sc.fgm/sc.fga:null)} FG% · ${pct(sc.efg)} eFG%</span>`:""}</div>
     ${sc?`<div class="sc-wrap"><div style="min-width:0">${sc.svg}<div class="sc-leg" style="margin-top:8px"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" class="mk"/></svg> Made</span><span><svg width="12" height="12"><path d="M2,2l8,8m0,-8l-8,8" stroke="var(--miss)" stroke-width="2"/></svg> Missed</span><span>Zone: FG% and makes/attempts; at the bottom of the zone, its share of all his shots (% of shots). Shading: FG% vs League Ave</span></div></div>
       <div style="min-width:0">${sc.table}${sc.bad.length?`<p class="note cap">Games left out (incomplete shot log): ${sc.bad.join(", ")}</p>`:""}</div></div>`:`<p class="note">Shot locations are loading.</p>`}</div>
+  ${ways}
   <div class="panel card"><h3>NBL27 connections${eraTag(team)}</h3>${cxHTML}</div>
   ${fold("card","Sources",`<span>Bio sources: ${srcBits.join(" · ")||"none yet"}${b.checked?` · checked ${fmtDate(b.checked)}`:""} · NBL27 stats: ESPN box scores checked against the NBL's official box scores; shots, lineups, rotations and clutch from the NBL's own play-by-play</span>`)}`;
 }
 
-["onoff","clutch","ast"].forEach(v=>document.getElementById("pv-"+v).onclick=()=>{pview=v;try{localStorage.setItem("nbl27-pview",pview)}catch(e){}renderPlayers()});
+["types","onoff","clutch","ast"].forEach(v=>document.getElementById("pv-"+v).onclick=()=>{pview=v;try{localStorage.setItem("nbl27-pview",pview)}catch(e){}renderPlayers()});
 // ---------- Head coaches ----------
 // each coach's NBL head-coaching seasons since 2015-16 (COACHES, built from the official box scores) plus NBL27 so far,
 // and his full seasons in other leagues ('league': every team's totals from coaches/overseas_teams.json, same formulas);
@@ -3129,7 +3269,8 @@ function renderLadder(){
     `Shooting luck = points a game gained (+) or lost (−) from threes and free throws made above or below expectation. Expectation = what each shooter usually hits (this season plus his past seasons on the Player cards), plus the defence's small effect on 3P% allowed. It's taken out because it doesn't carry over from game to game.`,
     `Adj. net = team strength per 100 possessions. Run home = how strong the remaining opponents are. Home edge used: ${sgn(S.homeEdge)} points a game, the same for every team (over 1,399 NBL home games since 2015-16, clubs' true home advantages differ by too little to measure), and none when the game is in another club's home building: the neutral-venue round in Perth and the Melbourne derbies at John Cain Arena (the 67 such games since 2015-16 were predicted better with no home edge).`,
     `Ladder ties are split the NBL's way: wins between the tied teams, then points difference in those games, then overall points (the model uses overall points difference where the NBL uses points percentage).`,
-    `Tips: each game's chance comes from the same model (both teams' strength, home edge ${sgn(S.homeEdge)} points, none in another club's home building, and how much single games swing). The margin is the expected winning margin. A played game keeps the last tip made before it, and tips are never re-done afterwards. Back-tested tips, for games played before tips were kept, use only the games played before that day.`,
+    ...(S.impact?[`Impact ratings: ${Math.round(100*S.impact.share)}% of each expected margin to come is what the players expected to play say: each one's rating on the Impact tab, weighted by the minutes he's expected to play. The other ${Math.round(100*(1-S.impact.share))}% is the team strengths above. Tried on 979 games from eight past seasons, it picked 617 winners against 612 for the team strengths alone, with slightly better chances: a gain small enough to be luck. Where the two parts picked the same winner they were right 65% of the time; where they didn't, it was close to a coin flip.`]:[]),
+    `Tips: each game's chance comes from the same model (both teams' strength, ${S.impact?"the Impact ratings, ":""}home edge ${sgn(S.homeEdge)} points, none in another club's home building, and how much single games swing). The margin is the expected winning margin. A played game keeps the last tip made before it, and tips are never re-done afterwards. Back-tested tips, for games played before tips were kept, use only the games played before that day.`,
     `Who's available: for each game to come, both teams are adjusted for players out (from the injury list) or back, compared with the games their strength is built on. A player's value comes from his Game Score per 40 minutes this season, scaled by a fit on 1,458 past NBL games where the box scores show who played. Players already missing from most games barely move it. Rest isn't included: it made no measurable difference in those seasons.`,
     `Updated ${upd} with games through ${dShort(S.lastGame)}.${late?` ${late} finished game${late===1?" isn't":"s aren't"} in the data yet and ${late===1?"is":"are"} simulated.`:""}${nr?` ${nr===1?"1 result is":nr+" results are"} the NBL's final score${nr===1?"":"s"}: ${nr===1?"that game's box score isn't":"those games' box scores aren't"} in the data yet, so team strengths add ${nr===1?"it":"them"} when ${nr===1?"it arrives":"they arrive"}.`:""}`].map(x=>`<span>${x}</span>`).join(""));
 }
@@ -3172,7 +3313,7 @@ function renderTips(){
   pk.innerHTML=`<span class="k">Round</span>`+rounds.map(r=>`<button class="chip${r===cur?" now":""}" aria-pressed="${r===lround}" data-r="${r}" title="Round ${r}${r===cur?" (this round)":""}">${r}</button>`).join("");
   pk.querySelectorAll("button").forEach(b=>b.onclick=()=>{lround=+b.dataset.r;renderTips()});
   const T=S.tips||{},rc=x=>{x=x||[0,0];return `<b>${x[0]} of ${x[1]}</b>${x[1]?` (${Math.round(100*x[0]/x[1])}%)`:""}`};
-  rec.innerHTML=`<span>Tips right: live ${rc(T.live)}, back-tested ${rc(T.backtest)}</span><span>Home team on the left, times in your time zone</span>`;
+  rec.innerHTML=`<span>Tips right: live ${rc(T.live)}, back-tested ${rc(T.backtest)}</span>${T.impact?.[1]?`<span>With the Impact ratings, since ${dShort(S.impact?.since)}: ${rc(T.impact)}</span>`:""}<span>Home team on the left, times in your time zone</span>`;
   const R=G.filter(g=>g.round===lround).sort((a,b)=>a.start<b.start?-1:1),ds=R.map(g=>g.date).sort();
   const done=R.filter(g=>g.hs!=null&&g.tip),okN=done.filter(g=>g.tip.ok).length,off=R.filter(g=>g.hs==null&&g.postponed).length,left=R.filter(g=>g.hs==null).length-off;
   box.innerHTML=`<div class="rhead"><span>Round ${lround}</span><span class="mut">${dShort(ds[0])}${ds[ds.length-1]!==ds[0]?" – "+dShort(ds[ds.length-1]):""} · ${R.length} game${R.length===1?"":"s"}${left&&left<R.length?` · ${left} to play`:""}${off?` · ${off} postponed`:""}</span>${done.length?`<span class="mut">${okN} of ${done.length} tips right</span>`:""}</div>`+R.map(tipRow).join("");
@@ -3201,17 +3342,19 @@ async function drawMX(g){
   const TM=m.teams||MXD?.teams||{},H=g.home,A=g.away,c=t=>TEAMS[t]?.c||t,w=m.why||{};
   // why: strength gap + home court = expected margin -> chance
   const gap=(w.rH??0)-(w.rA??0),mg=w.margin??(gap+(w.hca||0)),p=w.p??0.5,fav=mg>=0?H:A,pp=Math.round(100*Math.max(p,1-p));
-  const rk=n=>n?` (${ordinal(n)})`:"";
+  const rk=n=>n?` (${ordinal(n)})`:"",im=w.imp,by=v=>Math.abs(v)<0.05?"Even":`${c(v>=0?H:A)} by ${f1(Math.abs(v))}`;
   let why=`<table class="why"><tr><td>Strength</td><td>${c(H)} ${sgn(w.rH)}${rk(w.rkH)} · ${c(A)} ${sgn(w.rA)}${rk(w.rkA)}</td><td class="v">${Math.abs(gap)<0.05?"Even":`${c(gap>=0?H:A)} +${f1(Math.abs(gap))}`}</td></tr>
     ${g.edge===0&&!(w.hca>0)?`<tr><td>Home court</td><td>At ${g.venue}, another club's home court too</td><td class="v">None</td></tr>`:`<tr><td>Home court</td><td>${c(H)} at home</td><td class="v">${c(H)} +${f1(w.hca||0)}</td></tr>`}
     ${w.adjH!=null?(()=>{const net=(w.adjH||0)-(w.adjA||0);return `<tr><td>Who's available</td><td>${c(H)} ${sgn(w.adjH)} · ${c(A)} ${sgn(w.adjA)}</td><td class="v">${Math.abs(net)<0.05?"Even":`${c(net>=0?H:A)} +${f1(Math.abs(net))}`}</td></tr>`})():""}
-    <tr class="tot"><td>Expected margin</td><td></td><td class="v">${c(fav)} by ${f1(Math.abs(mg))}</td></tr>
+    ${im?`<tr><td>Team results say</td><td>The rows above</td><td class="v">${by(im.team)}</td></tr>
+    <tr><td>Impact ratings say</td><td>${c(H)} ${sgn(im.h)} · ${c(A)} ${sgn(im.a)}${w.hca>0?`, home court +${f1(w.hca)}`:""}</td><td class="v">${by(im.ratings)}</td></tr>`:""}
+    <tr class="tot"><td>Expected margin</td><td>${im?`${Math.round(100*(1-im.share))}% team results, ${Math.round(100*im.share)}% Impact ratings`:""}</td><td class="v">${c(fav)} by ${f1(Math.abs(mg))}</td></tr>
     <tr><td>Win chance</td><td>Games swing ±${Math.round(w.sd||13)} pts</td><td class="v">${c(p>=0.5?H:A)} ${pp}%</td></tr></table>
-    <p class="mxnote">Strength = points a game better or worse than an average team on a neutral court, with whoever has played so far. Who's available = the change for this game from players out or back (see the facts). Single games swing about ±${Math.round(w.sd||13)} points either way and each team's strength is still uncertain, which turns the expected margin into the win chance.</p>`;
+    <p class="mxnote">Strength = points a game better or worse than an average team on a neutral court, with whoever has played so far. Who's available = the change for this game from players out or back (see the facts).${im?" Impact ratings = what each side's expected players rate together on the Impact tab, in points a game, weighted by the minutes they're expected to play.":""} Single games swing about ±${Math.round(w.sd||13)} points either way and each team's strength is still uncertain, which turns the expected margin into the win chance.</p>`;
   const bd=w.build||{},bl=t=>{const x=bd[t]||{};return `<b>${c(t)}</b><span>${x.margin==null?"–":sgn(x.margin)} → <b>${x.adj==null?"–":sgn(x.adj)}</b> → <b>${sgn(x.rating)}</b></span>`};
   why+=`<p class="mxnote">How each strength is built, per game: actual margin → without shooting luck → after opponents and sample size</p><div class="build">${bl(H)}${bl(A)}</div>`;
   // key facts, grouped
-  const KIND=[["model","Why the strengths differ","in"],["out","Who's available",m.why?.adjH!=null?"in":""],["h2h","Head to head",""],["style","Style of play",""],["form","Form",""],["rest","Rest and travel","ni"],["split","Home and away",""],["close","Close games",""]];
+  const KIND=[["model","Why the strengths differ","in"],["out","Who's available",m.why?.adjH!=null?"in":""],["imp","Impact ratings","in"],["h2h","Head to head",""],["style","Style of play",""],["form","Form",""],["rest","Rest and travel","ni"],["split","Home and away",""],["close","Close games",""]];
   const F=m.facts||[];
   const facts=KIND.map(([k,l,tag])=>{const fs=F.filter(f=>f.k===k);return fs.length?`<div class="fgrp"><span class="fk">${l}</span>${tag==="in"?`<span class="fin">In the %</span>`:tag==="ni"?`<span class="fni">Not in the %</span>`:""}<ul>${fs.map(f=>`<li>${nzt(f.t)}</li>`).join("")}</ul></div>`:""}).join("");
   // tale of the tape
@@ -3249,7 +3392,7 @@ async function drawMX(g){
   }
   // what this view is: today's facts, or the facts as they stood before a played game
   const asof=m.asOf?new Date(m.asOf.length>10?m.asOf:m.asOf+"T00:00:00").toLocaleDateString("en-AU",{day:"numeric",month:"short"}):"";
-  const head=m.state==="pre"?`<p class="mxnote">${g.postponed?"Postponed, no new date yet: rest before the game isn't known, and players due back are counted as back. ":""}Facts as of ${asof}, refreshed every morning. Strength, home court, shooting luck and who's available are in the percentage. Rest isn't: it made no measurable difference in 1,466 NBL games since 2015.</p>`
+  const head=m.state==="pre"?`<p class="mxnote">${g.postponed?"Postponed, no new date yet: rest before the game isn't known, and players due back are counted as back. ":""}Facts as of ${asof}, refreshed every morning. Strength, home court, shooting luck, who's available${im?" and the Impact ratings":""} are in the percentage. Rest isn't: it made no measurable difference in 1,466 NBL games since 2015.</p>`
     :m.state==="frozen"?`<p class="mxnote">The facts as they stood before the game (${asof}), when it was tipped.</p>`
     :`<p class="mxnote">Back-tested: the model and numbers use only the games before ${asof}. The injury list wasn't kept then.</p>`;
   box.innerHTML=`${recap}${rc?`<h4 class="pre">Before the game</h4>`:""}${head}<div class="mx-grid"><div><h4>Why ${c(p>=0.5?H:A)} ${pp}%</h4>${why}<h4>Key facts</h4>${facts||`<p class="mxnote">No standout facts.</p>`}</div>

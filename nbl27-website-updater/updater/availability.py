@@ -42,8 +42,12 @@ Who is on each club's list now, from the NBL's own squads (data/roster.json, sav
       first game for it, and his value on all his games this season (both clubs) - not just the few he has played
       for it
 A player who played his club's latest game always counts as with it, whatever the list says.
+
+The same chances also give each team's expected line-up for a game, rated by the Impact tab's player ratings
+(lineup_rating): every player's rating (points per 100 possessions, offence + defence) weighted by his chance of playing
+and the minutes he's expected to play. ladder.py uses it for the share of each tip that comes from the players.
 """
-import collections, datetime, re, unicodedata
+import collections, datetime, math, re, unicodedata
 
 B_GS, B_REPL, K = 0.616, 1.654, 200.0
 MONTHS = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
@@ -251,9 +255,32 @@ def day(iso):
     return f"{d.day} {d:%b}"
 
 
-def adjust(V, injuries, sched, team_dates=None):
-    """For each game to come (sorted by tip-off): each side's adjustment in points and the players behind it.
-    team_dates: {team: dates of its games so far} (for players taken off the injury list, is_cleared)."""
+def lineup_rating(L):
+    """The expected line-up's rating per 100 possessions, from every player's (name, chance he plays, minutes a game, his
+    rating): the five on the floor at any time, each spot shared out by the minutes they're expected to play. When men are
+    out, the others' minutes grow along each man's own curve up to 40 (the same shift for everyone in the log-odds of
+    being on the floor), so the bench takes more of them than the stars: on 979 past games that was 4.8 minutes a man out
+    with men missing, against 5.3 for sharing them in proportion. -> {"r": rating, "top": the four players who move it
+    most, [name, expected minutes, his rating]}, or None with too few rated players"""
+    L = [(n, c, min(max(m, 0.3), 39.5), r) for n, c, m, r in L if c > 0 and m > 0]
+    if len(L) < 8 or sum(c * m for _, c, m, _ in L) < 120:
+        return None
+    share = lambda k: [c * 40 / (1 + (40 - m) / m * math.exp(-k)) for _, c, m, _ in L]
+    lo, hi = -8.0, 8.0
+    for _ in range(60):
+        k = (lo + hi) / 2
+        lo, hi = (k, hi) if sum(share(k)) < 200 else (lo, k)
+    mins = share((lo + hi) / 2)
+    tot = sum(mins)
+    top = sorted(((n, 200 * q / tot, r) for (n, _, _, r), q in zip(L, mins)), key=lambda x: -abs(x[1] * x[2]))[:4]
+    return {"r": round(5 * sum(q * x[3] for x, q in zip(L, mins)) / tot, 2),
+            "top": [[n, round(q, 1), round(r, 1)] for n, q, r in top]}
+
+
+def adjust(V, injuries, sched, team_dates=None, rating=None):
+    """For each game to come (sorted by tip-off): each side's adjustment in points, the players behind it, and its
+    expected line-up's rating (lineup_rating; None without rating). team_dates: {team: dates of its games so far} (for
+    players taken off the injury list, is_cleared). rating: {player id: points per 100 possessions} (data/impact.json)."""
     inj = {r["id"]: r for r in (injuries or {}).get("players", []) if r.get("id")}
     clr = {(c.get("team"), c["id"]): c for c in (injuries or {}).get("cleared", []) if c.get("id")}
     k = collections.Counter()
@@ -261,7 +288,7 @@ def adjust(V, injuries, sched, team_dates=None):
     for g in sched:
         side = {}
         for s, t in (("h", g["home"]), ("a", g["away"])):
-            tot, det = 0.0, []
+            tot, det, line = 0.0, [], []
             for p in V.get(t, {}).get("players", {}).values():
                 row = inj.get(p["id"])
                 if row is not None and row.get("team") not in (t, None):
@@ -272,6 +299,8 @@ def adjust(V, injuries, sched, team_dates=None):
                 x = (c - p["share"]) * p["mpg"] / 40
                 v = x * p["value"]
                 tot += v
+                if rating is not None and p["id"] in rating:
+                    line.append((p["name"], c, p["mpg"], rating[p["id"]]))
                 if abs(v) >= 0.25:
                     J = p.get("joined")
                     pre = p["G"] - (p["fitN"] + p["fitOut"])          # the team's games before his first for it
@@ -289,7 +318,7 @@ def adjust(V, injuries, sched, team_dates=None):
                         else ("not on the injury list but hasn't played the last %d games" % p["missedRun"] if c < 1 and p["missedRun"] >= 3 else
                               "played %d of %d games this season%s" % (p["gp"], p["G"], left_out)))
                     det.append({"id": p["id"], "name": p["name"], "pts": round(v, 2), "chance": round(c, 3), "why": why})
-            side[s] = (round(tot, 2), sorted(det, key=lambda z: z["pts"]))
+            side[s] = (round(tot, 2), sorted(det, key=lambda z: z["pts"]), lineup_rating(line))
             k[t] += 1
         out.append(side)
     return out

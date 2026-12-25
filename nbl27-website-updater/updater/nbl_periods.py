@@ -84,12 +84,17 @@ def apply(games, off, index, prev_games=None):
                         break
                 if not doc:
                     break
+        pv = prev.get(g["id"])
+        if doc and doc["fouls"] == "personal" and pv and pv.get("fouls") == "team" and adds_up(pv, g):
+            # the feed has lost its team fouls for this game (technicals included): last run's had them
+            g["periods"] = pv
+            n["last run's kept"] += 1
+            continue
         if doc:
             g["periods"] = doc
             n["by period"] += 1
             continue
         g.pop("periods", None)
-        pv = prev.get(g["id"])
         if pv and (m is None or adds_up(pv, g)):
             # this run's feed can't be read, or doesn't add up (the NBL revises a game's numbers now and then):
             # last run's are kept while they still add up to this site's box score
@@ -194,6 +199,25 @@ def player_lines(m):
     return R, pers, floor_ok
 
 
+def left_out(pv, doc):
+    """how many player fields a periods doc leaves out ("bad"), or None when it no longer fits this site's box score:
+    a man who played has no rows in it, or a field it splits doesn't add up to his line"""
+    if not pv or not pv.get("p"):
+        return None
+    for L in (doc.get("teams") or {}).values():
+        for r in L:
+            if not (r.get("min") or 0) > 0:
+                continue
+            rows, bad = pv["p"].get(r["id"]), (pv.get("bad") or {}).get(r["id"]) or []
+            if not rows:
+                return None
+            for j, f in enumerate(pv["f"]):
+                v = sum(x[j] for x in rows)
+                if f not in bad and ((abs(v - r["min"] * 60) > 8) if f == "min" else v != (r.get(f) or 0)):
+                    return None
+    return sum(len(b) for b in (pv.get("bad") or {}).values())
+
+
 def apply_players(pdocs, games, off, pairs, index, prev=None):
     """pdocs: {espn id: players.json doc}, edited in place. -> report lines"""
     pbp = (off or {}).get("pbp") or {}
@@ -243,6 +267,15 @@ def apply_players(pdocs, games, off, pairs, index, prev=None):
                 bad[pid] = sorted(set(bad.get(pid, [])) | {"min", "pm"}, key=PFIELDS.index)
             rep.append(f"{g['date']} {g['away']['team']} at {g['home']['team']}: the substitutions don't add up, "
                        "so minutes and +/- aren't split by quarter")
+        # the NBL revises a game's play-by-play for a day or two: last run's split stays while it leaves out fewer fields
+        pv = ((prev or {}).get(eid) or {}).get("periods")
+        k = left_out(pv, doc)
+        if k is not None and k < sum(len(b) for b in bad.values()):
+            doc["periods"] = pv
+            n["last run's kept"] += 1
+            rep.append(f"{g['date']} {g['away']['team']} at {g['home']['team']}: this run's play-by-play adds up for fewer "
+                       "players - last run's split by quarter kept")
+            continue
         doc["periods"] = {"per": labels, "f": PFIELDS, "p": out, "bad": bad, "src": "nbl"}
         n["every player adds up" if not bad else "some fields left out"] += 1
     rep.insert(0, "players by period: " + ", ".join(f"{v} {k}" for k, v in sorted(n.items()))

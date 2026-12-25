@@ -27,11 +27,11 @@ however old, is picked up. Steps:
   6. Safety: a previously published game that ESPN no longer lists is kept, with a warning. If fewer than
      90% of the previously published games come back, nothing is written at all.
   7. Write data/*.json + data/meta.json and print a change report (also stored in meta.status.changes).
-  8. Refresh the Player cards (bios.py), then the projected ladder (ladder.py -> data/ladder.json) and the matchup
-     facts (matchups.py -> data/matchups.json, data/matchups_played.json), then what happened in each newly played
-     game (recaps.py -> the game's 'recap' in data/matchups_played.json), then every player's impact rating
-     (impact.py -> data/impact.json), then each NBL27 player's archetype (archetypes.py -> data/archetypes.json),
-     then the RAPM split (factors.py -> data/factors.json).
+  8. Refresh the Player cards (bios.py), then every player's impact rating (impact.py -> data/impact.json), then the
+     projected ladder and tips (ladder.py -> data/ladder.json; it uses those ratings) and the matchup facts (matchups.py
+     -> data/matchups.json, data/matchups_played.json), then what happened in each newly played game (recaps.py -> the
+     game's 'recap' in data/matchups_played.json), then each NBL27 player's archetype (archetypes.py ->
+     data/archetypes.json), then the RAPM split (factors.py -> data/factors.json).
      The injury list (injuries.py -> data/injuries.json) is a separate step of the daily update, after this one.
 
 Usage: python3 rebuild.py <repo_root> [settle_hours=8]
@@ -385,7 +385,8 @@ def main():
     meta["pshots_status"] = {"checkedAt": nowiso, "games": len(data["pshots"]), "basket": {"x": 25, "y": 0},
                              "sources": {"nbl": psrc.get("nbl", 0), "espn": psrc.get("espn", 0)},
                              "badTeamGames": len(pbad), "notes": sh_rep[:40] + ([f"left out: {', '.join(pbad)}"] if pbad else []),
-                             "method": "Every shot from the NBL's own play-by-play (position, shooter, two or three) wherever it "
+                             "method": "Every shot from the NBL's own play-by-play (position, shooter, two or three, the scorers' label "
+                                       "for how it was taken, seconds since his team got the ball) wherever it "
                                        "reproduces this site's box score (nbl_shots.py); otherwise ESPN's play-by-play (pshots.py)",
                              "frame": "x across the court 0-50 ft with the basket at 25, y = feet from the basket toward halfway"}
     bad = [f"{d['date']} {t}" for d in data["events"] for t, x in d.get("teams", {}).items() if x.get("ok") is False]
@@ -393,7 +394,8 @@ def main():
     meta["events_status"] = {"checkedAt": nowiso, "games": len(data["events"]), "badTeamGames": len(bad),
                              "sources": {"nbl": esrc.get("nbl", 0), "espn": esrc.get("espn", 0)},
                              "notes": ev_rep[:40] + ([f"left out (don't reconcile with the box score): {', '.join(bad)}"] if bad else []),
-                             "method": "Rotations, clutch, possessions and assists from the NBL's own play-by-play wherever its "
+                             "method": "Rotations, clutch, possessions (how each began and how long to its first shot, free throw or "
+                                       "turnover) and assists from the NBL's own play-by-play wherever its "
                                        "lineups reproduce the official box score (nbl_events.py); otherwise from ESPN's (events.py)"}
     meta["periods_status"] = {"checkedAt": nowiso, "games": sum(1 for g in data["games"] if g.get("periods")),
                               "notes": pe_rep[:40],
@@ -426,6 +428,19 @@ def main():
         U.run_script("bios.py", [root])
     except Exception as ex:
         print("bios step failed:", ex)
+    # Player impact (impact.py -> data/impact.json, the Impact tab): every NBL player-season since 2015-16, rated from
+    # the fixed history (impact_hist.json.gz) and NBL27's games with this run's NBL play-by-play. If the official data
+    # couldn't be read this run, or the fit fails, the previous data/impact.json stays (its status.computedAt shows when).
+    # Before the ladder: 40% of each tip comes from these ratings.
+    if off_ok:
+        try:
+            import impact as IM
+            for line in IM.run(root, off, cmp["pairs"], O.nbl27_index(off)):
+                print(line)
+        except Exception as ex:
+            print("impact step failed: previous ratings kept:", repr(ex)[:300])
+    else:
+        print("impact step skipped (the official data couldn't be read): previous ratings kept")
     # Projected ladder (ladder.py): simulates the rest of the season from the data just written and the NBL's own
     # fixture. If it fails, the previous data/ladder.json stays (its status.computedAt shows when it was made).
     try:
@@ -448,18 +463,6 @@ def main():
             print("recaps step failed: the new games have no recap yet")
     except Exception as ex:
         print("recaps step failed: the new games have no recap yet:", ex)
-    # Player impact (impact.py -> data/impact.json, the Impact tab): every NBL player-season since 2015-16, rated from
-    # the fixed history (impact_hist.json.gz) and NBL27's games with this run's NBL play-by-play. If the official data
-    # couldn't be read this run, or the fit fails, the previous data/impact.json stays (its status.computedAt shows when).
-    if off_ok:
-        try:
-            import impact as IM
-            for line in IM.run(root, off, cmp["pairs"], O.nbl27_index(off)):
-                print(line)
-        except Exception as ex:
-            print("impact step failed: previous ratings kept:", repr(ex)[:300])
-    else:
-        print("impact step skipped (the official data couldn't be read): previous ratings kept")
     # Player archetypes (archetypes.py -> data/archetypes.json, the Archetypes tab): every NBL27 player with 100+ minutes
     # placed in one of the fixed archetypes (archetypes_model.json, fitted on NBL19-NBL26) from this run's NBL
     # play-by-play and data/impact.json's rates. If the official data couldn't be read, or it fails, the previous

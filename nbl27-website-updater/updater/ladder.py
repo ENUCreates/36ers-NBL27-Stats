@@ -34,7 +34,18 @@ the same API official.py reads). Deterministic: a fixed random seed, so the same
   5. Projected record = the average wins, rounded so the ladder still adds up (largest remainder).
   6. Availability: for each game to come, both teams' strengths are adjusted for who is out or back compared with
      the games they were built on (availability.py: the injury list, calibrated on 1,458 past NBL games).
-  7. Round by round: every game still to play gets a tip (chance the home team wins and expected margin, from the
+  7. Impact ratings: 40% of each expected margin to come is what the players expected to play say, 60% the team
+     strengths above (W_IMP). A side's expected line-up is every player's rating on the Impact tab (data/impact.json,
+     points per 100 possessions) weighted by his chance of playing and his expected minutes (availability.lineup_rating);
+     the gap between the two line-ups, turned into points a game (K_IMP), plus the home edge is the ratings' own margin.
+     Tested on 979 games of the eight seasons 2018-19 to 2025-26, 25 Dec 2026, everything refitted each week on earlier
+     games only, both teams with 3+ games played, who took part known but not for how long: 617 winners right against 612
+     for the team strengths alone (the home side won 541), log loss 0.6340 against 0.6359, better in five of the eight
+     seasons. The gain is small enough to be luck (0.0019 a game, 95% range -0.0020 to +0.0058); shares from 30% to 50%
+     did about the same, and the ratings alone picked more winners (624) but with worse chances (0.6386). Where the two
+     picked the same winner (839 games) it won 65% of the time; where they didn't (124), the ratings' pick won 68.
+     Without data/impact.json, or with too few rated players, a tip is the team strengths alone.
+  8. Round by round: every game still to play gets a tip (chance the home team wins and expected margin, from the
      same model). When a game has been played, it keeps the last tip made before it; games played before tips were
      kept get a back-tested tip (the model fitted on only the games before that date). Tips are never re-done later.
 
@@ -57,6 +68,8 @@ CAP3, CAPFT = 500, 200                  # most (weighted) past attempts a player
 DECAY = 0.85                            # weight of a past season per year back
 TAU_PRIOR, TAU_LOGSD = 4.25, 0.35       # spread of true team strength in a typical NBL season (pts per game)
 HCA_MU, HCA_SD = 2.5, 1.5               # prior for the home edge (pts)
+W_IMP, K_IMP = 0.4, 0.8                 # the Impact ratings' share of a game's expected margin; points a game per point per 100
+IMP_SINCE = "2026-12-25"                # the first tips made with them
 TAUS = np.arange(1.5, 9.01, 0.25)
 CALLED_OFF = {"cancelled", "canceled", "postponed", "abandoned"}     # the NBL API's match_status for a game not played
 
@@ -246,7 +259,25 @@ def predict(M, home, away, extra=0.0, f=1.0):
     return p, m
 
 
-def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
+def with_impact(M, home, away, extra, f, lh, la):
+    """The Impact ratings' say in one game. lh, la: the two expected line-ups' ratings per 100 possessions (home, away).
+    -> (points to add to the team strengths' expected margin, that margin, the ratings' own margin)"""
+    team = predict(M, home, away, extra, f)[1]
+    ratings = K_IMP * (lh - la) + f * M["hca"]
+    return W_IMP * (ratings - team), team, ratings
+
+
+def impact_ratings(root):
+    """{player id: his NBL27 rating, points per 100 possessions} from data/impact.json, and the date it runs through"""
+    fp = os.path.join(root, "data", "impact.json")
+    if not os.path.exists(fp):
+        return None, None
+    d = json.load(open(fp))
+    P = (d["seasons"].get("2026-27") or {}).get("players") or []
+    return {p["e"]: p["o"] + p["d"] for p in P if p.get("e")} or None, d["status"].get("through")
+
+
+def build(games, players, bios, fx, prev=None, injuries=None, roster=None, impact=None):
     TEAMS = sorted({t for r in fx for t in (r["home"], r["away"])})
     ix = {t: i for i, t in enumerate(TEAMS)}
     N = len(TEAMS)
@@ -308,8 +339,12 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
     # a postponed game has no date yet: worked out as for a game after all the others (and never as the next one)
     sched.sort(key=lambda r: r.get("postponed", False))
     end = {"date": max(r["date"] for r in fx), "round": max(r["round"] or 0 for r in fx)}
-    ADJ = AV.adjust(V, injuries, [{**r, **end} if r.get("postponed") else r for r in sched], tdates)
-    adjd = np.array([a["h"][0] - a["a"][0] for a in ADJ], float)
+    ratings, through = impact or (None, None)
+    ADJ = AV.adjust(V, injuries, [{**r, **end} if r.get("postponed") else r for r in sched], tdates, ratings)
+    # the Impact ratings' share of each expected margin (0 where a line-up can't be rated)
+    IMP = [with_impact(M, r["home"], r["away"], a["h"][0] - a["a"][0], VE[r["id"]], a["h"][2]["r"], a["a"][2]["r"])
+           if a["h"][2] and a["a"][2] else None for r, a in zip(sched, ADJ)]
+    adjd = np.array([a["h"][0] - a["a"][0] + (i[0] if i else 0.0) for a, i in zip(ADJ, IMP)], float)
     sh = np.array([ix[r["home"]] for r in sched], int); sa = np.array([ix[r["away"]] for r in sched], int)
     wins = np.tile(np.array([W[t] for t in TEAMS], float), (SIMS, 1))
     pdiff = np.tile(np.array([PF[t] - PA[t] for t in TEAMS], float), (SIMS, 1))
@@ -410,14 +445,17 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
                    "and none where the game is in another club's home building: a neutral-venue round or a shared-arena derby",
                    "Ladder ties: wins, then wins between the tied teams, then points difference in those games, then overall",
                    "Availability: each game to come adjusts both teams for who is out or back compared with the games "
-                   "their strength is built on (availability.py, calibrated on 1,458 NBL games 2015-26)"],
+                   "their strength is built on (availability.py, calibrated on 1,458 NBL games 2015-26)",
+                   f"Impact ratings: {W_IMP:.0%} of each expected margin comes from the Impact ratings of the players "
+                   "expected to play, weighted by their minutes; the rest from the team strengths"],
+        "impact": {"share": W_IMP, "k": K_IMP, "through": through, "since": IMP_SINCE, "games": sum(i is not None for i in IMP)},
     }
     # ---- round by round: a tip for every game still to play; for every game played, the tip made before it ----
     # A game played since the last run keeps the last tip made before it (that run's prediction, from data that did
     # not include the game). A game played before tips were kept gets a back-tested tip: the same model fitted on
     # only the games played before that game's date. Tips of played games are never recomputed, and neither is the
     # tip of a game that has tipped off but isn't in this site's data yet (tipAt: when that tip was made).
-    adj_of = {r["id"]: a for r, a in zip(sched, ADJ)}
+    adj_of = {r["id"]: (a, i) for r, a, i in zip(sched, ADJ, IMP)}
     prev_g = {x["id"]: x for x in ((prev or {}).get("games") or []) if x.get("id")}
     prev_at = ((prev or {}).get("status") or {}).get("computedAt")
     now_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
@@ -438,6 +476,8 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
                 (e["hs"], e["as"]), e["scoreFrom"] = r["nblScore"], "nbl"
             if pg and pg.get("hs") is None and pg.get("pHome") is not None:
                 e["tip"] = {"p": pg["pHome"], "m": pg["margin"], "at": pg.get("tipAt") or prev_at, "src": "live"}
+                if pg.get("imp"):               # made with the Impact ratings: the two margins it was mixed from
+                    e["tip"]["imp"] = [pg["imp"]["team"], pg["imp"]["ratings"]]
             elif pg and pg.get("tip"):
                 e["tip"] = dict(pg["tip"])
             else:
@@ -446,14 +486,19 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
             # under way, or over but not in this site's data yet (it settles first, or a check held it): the tip
             # made before tip-off stands, with who's available as it was then - never a tip made after tip-off
             e["pHome"], e["margin"] = pg["pHome"], pg["margin"]
-            if pg.get("avail") is not None:
-                e["avail"] = pg["avail"]
+            for x in ("avail", "imp"):
+                if pg.get(x) is not None:
+                    e[x] = pg[x]
             e["tipAt"] = pg.get("tipAt") or prev_at
         else:
-            a = adj_of.get(r["id"]) or {"h": (0.0, []), "a": (0.0, [])}
-            pr, mg = predict(M, r["home"], r["away"], a["h"][0] - a["a"][0], VE[r["id"]])
+            a, i = adj_of.get(r["id"]) or ({"h": (0.0, [], None), "a": (0.0, [], None)}, None)
+            pr, mg = predict(M, r["home"], r["away"], a["h"][0] - a["a"][0] + (i[0] if i else 0.0), VE[r["id"]])
             e["pHome"], e["margin"] = round(float(pr), 4), round(float(mg), 2)
             e["avail"] = {"h": a["h"][0], "a": a["a"][0], "hp": a["h"][1], "ap": a["a"][1]}
+            if i:
+                e["imp"] = {"share": W_IMP, "team": round(float(i[1]), 2), "ratings": round(float(i[2]), 2),
+                            "h": round(K_IMP * a["h"][2]["r"], 2), "a": round(K_IMP * a["a"][2]["r"], 2),
+                            "hp": a["h"][2]["top"], "ap": a["a"][2]["top"]}
         out_games.append(e)
     for d, lst in sorted(need_bt.items()):
         Md = rate([g for g in games if g["date"] < d], [x for x in players if x["date"] < d], bios, TEAMS, edge)
@@ -461,12 +506,13 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None):
             pr, mg = predict(Md, e["home"], e["away"], 0.0, VE[e["id"]])
             e["tip"] = {"p": round(float(pr), 4), "m": round(float(mg), 2), "at": d, "src": "backtest",
                         "games": sum(1 for g in games if g["date"] < d)}
-    rec = {"live": [0, 0], "backtest": [0, 0]}
+    rec = {"live": [0, 0], "backtest": [0, 0], "impact": [0, 0]}     # impact: the live tips made with the Impact ratings
     for e in out_games:
         t = e.get("tip")
         if t and e.get("hs") is not None:
             t["ok"] = bool((t["p"] >= 0.5) == (e["hs"] > e["as"]))
-            rec[t["src"]][0] += int(t["ok"]); rec[t["src"]][1] += 1
+            for x in [t["src"]] + (["impact"] if t.get("imp") else []):
+                rec[x][0] += int(t["ok"]); rec[x][1] += 1
     status["tips"] = rec
     status["injuries"] = {"listRead": ((injuries or {}).get("status") or {}).get("listRead"), "bGS": AV.B_GS, "bRepl": AV.B_REPL,
                           "k": AV.K, "since": "2026-11-08"}
@@ -483,7 +529,8 @@ def main():
         injuries = json.load(open(fi)) if os.path.exists(fi) else None
         fr = os.path.join(root, "data", "roster.json")          # the NBL's current squads (saved by the daily update)
         roster = json.load(open(fr)) if os.path.exists(fr) else None
-        doc = build(load(root, "games"), load(root, "players"), {b["id"]: b for b in load(root, "bios")}, fixture(), prev, injuries, roster)
+        doc = build(load(root, "games"), load(root, "players"), {b["id"]: b for b in load(root, "bios")}, fixture(), prev, injuries, roster,
+                    impact_ratings(root))
     except Exception as ex:
         print("ladder: not rebuilt, previous projection kept:", repr(ex))
         sys.exit(1)
@@ -495,7 +542,8 @@ def main():
     tp = st["tips"]
     print(f"ladder: {st['gamesPlayed']} games played, {st['gamesLeft']} simulated {SIMS:,} times; home edge "
           f"{st['homeEdge']:+.2f}; " + ", ".join(f"{t['pos']}. {t['team']} {t['proj'][0]}-{t['proj'][1]}" for t in doc["teams"])
-          + f"; tips right: live {tp['live'][0]}/{tp['live'][1]}, back-tested {tp['backtest'][0]}/{tp['backtest'][1]}"
+          + f"; tips right: live {tp['live'][0]}/{tp['live'][1]} (with the Impact ratings {tp['impact'][0]}/{tp['impact'][1]}), "
+          f"back-tested {tp['backtest'][0]}/{tp['backtest'][1]}; Impact ratings in {st['impact']['games']} of {st['gamesLeft']} games to come"
           + "".join(f"; postponed, no new date yet: {e['away']} at {e['home']} ({e['date']})" for e in doc["games"] if e.get("postponed")))
 
 

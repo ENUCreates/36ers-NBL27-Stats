@@ -18,11 +18,19 @@ a corner three when it's within 4.64 ft of the basket's line along the court (th
 the break otherwise; a two is in the restricted area within 4.10 ft of the basket, in the paint inside the key
 (8.04 ft either side, 13.86 ft out), mid-range otherwise.
 
+How each shot was taken (since 25 Dec 2026): the scorers' own label on it, in nine groups (shot_type). It was checked on
+98 NBL27 games: 96% of made catch-and-shoot threes were assisted against 44% of made threes off the dribble, and 20% of
+made driving layups against 69% of other layups. Shots at the rim and floaters are labelled alike in every arena;
+catch-and-shoot or off-the-dribble threes, post moves and other twos lean a little by arena (Illawarra's scorers call
+more threes catch-and-shoot). And when it was taken: seconds since his team got the ball (nbl_events.shot_times), for
+shots that don't follow an offensive rebound. Each stored shot is [x, y, made, zone, type, seconds]: seconds -1 after an
+offensive rebound, -2 when the game's possessions don't add up to the box score.
+
 A team-game's NBL shots are used when they reproduce this site's box score (FGA within 2, FGM within 1 of the team's
 totals: every NBL27 team-game checked so far matches exactly or misses one attempt); otherwise ESPN's are kept if
 those pass the same check. Each document says where each team's shots come from: 'src' {team: 'nbl' | 'espn'}.
 """
-import collections, math
+import collections, math, re
 
 BX, BY = 25.0, 0.0
 RA, KEY_HALF, KEY_DEPTH, C3_DEPTH = 4.10, 8.04, 13.86, 4.64
@@ -30,6 +38,20 @@ ZC = {"ra": 0, "paint": 1, "mid": 2, "c3": 3, "ab3": 4, "unk": 5}
 ALONG, BASE = 0.9375, 4.90        # ESPN feet per percent of the court's length; basket offset from the baseline
 ACROSS = 0.5                      # ESPN feet per percent of the court's width
 SRC = "https://nbl.com.au/ (the NBL's play-by-play)"
+# 0 catch-and-shoot 3, 1 off-the-dribble 3, 2 drive, 3 layup or dunk (tip-ins too), 4 floater, 5 pull-up 2, 6 post move,
+# 7 other 2 (a plain jump shot, or no label), 8 other 3 (heaves, fadeaways, no label). The feed has written the labels
+# both ways ("Pull Up Jump Shot", "pullUpJumpShot"), so only the letters are compared.
+TYPE3 = {"jumpshot": 0, "pullupjumpshot": 1, "stepbackjumpshot": 1}
+TYPE2 = {"drivinglayup": 2, "eurostep": 2, "layup": 3, "reverselayup": 3, "dunk": 3, "alleyoop": 3, "alleyoopdunk": 3,
+         "tipin": 3, "floatingjumpshot": 4, "pullupjumpshot": 5, "stepbackjumpshot": 5, "hookshot": 6,
+         "turnaroundjumpshot": 6, "fadeaway": 6}
+
+
+def shot_type(a):
+    """a shot's group (above) from its label in the feed"""
+    s = re.sub(r"[^a-z]", "", str(a.get("sub") or "").lower())
+    three = (a.get("type") or "").lower() == "3pt"
+    return (TYPE3 if three else TYPE2).get(s, 8 if three else 7)
 
 
 def per_no(a):
@@ -191,7 +213,7 @@ def plays_of(m):
 
 
 def shots_of(m):
-    """-> [(team, nbl player id, X, Y, made, zone, three)] in game order, {team: [ftm, fta]}, notes"""
+    """-> [(team, nbl player id, X, Y, made, zone, three, type, the play)] in game order, {team: [ftm, fta]}, notes"""
     E = ends(m)
     keep, notes = clean(m)
     out, ft = [], collections.defaultdict(lambda: [0, 0])
@@ -199,7 +221,7 @@ def shots_of(m):
         a = m["plays"][i]
         three = (a.get("type") or "").lower() == "3pt"
         X, Y = frame(a.get("x"), a.get("y"), E.get((a.get("team"), half(a)), "lo"))
-        out.append((a.get("team"), a.get("pid"), X, Y, bool(a.get("ok")), zone(three, X, Y), three))
+        out.append((a.get("team"), a.get("pid"), X, Y, bool(a.get("ok")), zone(three, X, Y), three, shot_type(a), a))
     dft = ft_drop(m)
     for i, a in enumerate(m["plays"]):
         if (a.get("type") or "").lower() == "freethrow" and i not in dft:
@@ -212,7 +234,7 @@ def shots_of(m):
 
 def tally(sh, team):
     z = {k: {"m": 0, "a": 0} for k in ("ra", "paint", "mid", "c3", "ab3", "ft", "unk")}
-    for t, pid, X, Y, made, zn, three in sh:
+    for t, pid, X, Y, made, zn, *_ in sh:
         if t == team:
             z[zn]["a"] += 1
             z[zn]["m"] += int(made)
@@ -224,6 +246,7 @@ def apply(pshots, shots, games, players, off, pairs, index, prev_pshots=None, pr
     place - with the NBL's wherever those reproduce this site's box score. games / players: this run's lists;
     off: official.load(); pairs: official.compare()['pairs']; index: official.nbl27_index(off); prev_*: last run's
     documents, reused for a team-game whose NBL play-by-play can't be read this run. -> report lines."""
+    import nbl_events as NE              # (it reads this file's cleaned shots, so it can't be imported at the top)
     espn_of = {v["pid"]: k for k, v in pairs.items() if v.get("pid")}
     P = {p["espnId"]: p for p in players}
     pbp = off.get("pbp") or {}
@@ -256,6 +279,7 @@ def apply(pshots, shots, games, players, off, pairs, index, prev_pshots=None, pr
             pshots[eid], shots[eid] = pd, sd
             continue
         sh, ft, cnotes = shots_of(m)
+        when = NE.shot_times(m, {g["home"]["team"]: g["home"], g["away"]["team"]: g["away"]})
         rep += [f"{tag}: {x}" for x in cnotes]
         names = {p["pid"]: p["name"] for p in m["players"]}
         box = (P.get(eid) or {}).get("teams", {})
@@ -279,15 +303,28 @@ def apply(pshots, shots, games, players, off, pairs, index, prev_pshots=None, pr
             off_players += [f"no shooter recorded {v[:2]}" for k, v in per.items() if k == "0" and v[1]]
             espn_ok = (pd["teams"].get(t) or {}).get("ok") is not False and t in pd["teams"]
             pp, ps_ = ((prev_pshots or {}).get(eid) or {}), ((prev_shots or {}).get(eid) or {})
-            if not ok and (pp.get("src") or {}).get(t) == "nbl" and (ps_.get("src") or {}).get(t) == "nbl":
-                # this run's NBL data doesn't add up but last run's did: keep last run's if it still matches the box
+            timed = any(id(s[8]) in when for s in mine)
+            if (pp.get("src") or {}).get(t) == "nbl" and (ps_.get("src") or {}).get(t) == "nbl":
+                # The feed's copy of a game can be worse than the one before it for a day or two (nbl_lineups.in_order).
+                # Last run's shots are kept while they match the box score exactly (free throws too) and this run's
+                # don't, or while they have their seconds into the possession and this run's copy came jumbled or its
+                # possessions don't add up.
                 pz = ps_["teams"].get(t) or {}
+                q = lambda ks, x: sum(pz.get(k, {}).get(x, 0) for k in ks)
                 fz = ("ra", "paint", "mid", "c3", "ab3", "unk")
-                if sum(pz.get(k, {}).get("a", 0) for k in fz) == b["fga"] and sum(pz.get(k, {}).get("m", 0) for k in fz) == b["fgm"]:
+                pv_ok = (q(fz, "a"), q(fz, "m")) == (b["fga"], b["fgm"])
+                pv_exact = pv_ok and (q(("c3", "ab3"), "a"), q(("c3", "ab3"), "m"), q(("ft",), "a"), q(("ft",), "m")) \
+                    == (b["tpa"], b["tpm"], b["fta"], b["ftm"])
+                old = [s for x in (pp["teams"].get(t) or {}).get("p", {}).values() for s in x["s"]]
+                pv_timed = bool(old) and all(len(s) == 6 for s in old) and any(s[5] != -2 for s in old)
+                why = "" if not pv_ok else f"FGM-FGA {fgm}-{fga}" if not ok else "" if not pv_exact else \
+                    f"3P {tpm}-{tpa} FT {ft[t][0]}-{ft[t][1]}, box {b['tpm']}-{b['tpa']} {b['ftm']}-{b['fta']}" if not exact else \
+                    "" if not pv_timed else "the feed's copy came jumbled" if m.get("jumbled") else "" if timed else "possessions"
+                if why:
                     pd["teams"][t], sd["teams"][t] = pp["teams"][t], pz
                     psrc[t], ssrc[t] = "nbl", "nbl"
                     n["nbl (last run's)"] += 1
-                    rep.append(f"{tag} {t}: this run's NBL shots don't add up (FGM-FGA {fgm}-{fga}) - last run's kept")
+                    rep.append(f"{tag} {t}: this run's NBL shots don't add up ({why}) - last run's kept")
                     continue
             if not ok and espn_ok:
                 n["espn"] += 1
@@ -297,7 +334,7 @@ def apply(pshots, shots, games, players, off, pairs, index, prev_pshots=None, pr
             for s in mine:
                 k = key(s[1])
                 nm = next((x["name"] for x in box.get(t, []) if x["id"] == k), None) or names.get(s[1]) or "Unknown"
-                players_.setdefault(k, {"n": nm, "s": []})["s"].append([s[2], s[3], int(s[4]), ZC[s[5]]])
+                players_.setdefault(k, {"n": nm, "s": []})["s"].append([s[2], s[3], int(s[4]), ZC[s[5]], s[7], when.get(id(s[8]), -2)])
             pd["teams"][t] = {"ok": ok, "p": players_}
             psrc[t] = "nbl"
             z = tally(sh, t)

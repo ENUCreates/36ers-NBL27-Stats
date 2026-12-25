@@ -159,6 +159,28 @@ def stints(m):
     return out, probs, max(pers)
 
 
+PLAYS = {"2pt", "3pt", "freethrow", "rebound", "turnover", "assist", "steal", "block", "substitution", "foul"}
+
+
+def in_order(plays):
+    """-> (the plays, whether they came jumbled). For a day or two after a game the API can hand out its live stream's
+    copy of it, with plays filed minutes away from their time (and a few entered twice): 34 and 38 plays out of place, by
+    up to eight minutes, in the two such copies seen (22 and 24 Dec 2026), against at most 3 in any of the other 98 games.
+    Such a copy is put back in clock order; every other game keeps the feed's own order."""
+    top, out, last, keys = {}, 0, (0, 0.0), []
+    for a in plays:
+        if a.get("clock"):
+            p = per_no(a)
+            last = (p, plen(p) - csec(a["clock"]))
+            if (a.get("type") or "").lower() in PLAYS:
+                out += top.get(p, 0.0) - last[1] > 2
+                top[p] = max(top.get(p, 0.0), last[1])
+        keys.append(last)                    # a play with no clock stays beside the one before it
+    if out < 10:
+        return plays, False
+    return [a for _, _, a in sorted(zip(keys, range(len(plays)), plays), key=lambda x: x[:2])], True
+
+
 def check(m, S, probs, nper, site=None):
     """-> {team: [reasons]} against the official box score (empty list = reproduces it). site: {team: this site's
     team box score} - used for the team totals when the NBL's data is missing them (as it is for a while after some

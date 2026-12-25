@@ -11,6 +11,9 @@ The rules are events.py's, unchanged:
   - possessions: each one by how it started (steal, dead-ball turnover, defensive rebound, opponent's make, other)
     with its points; transition = a possession after a steal or defensive rebound whose first shot, free throw or
     turnover comes within 7 seconds; second chance = points after an offensive rebound in the same possession;
+  - time: every possession by how long after the team got the ball its first shot, free throw or turnover came (under 8
+    seconds, 8 to 16, 16 or more), each with its points; tsec = those seconds added up. The ball is theirs from the
+    defensive rebound, the steal or turnover, the opponent's basket going in, or the start of the quarter;
   - fg: every made field goal as (scorer, passer or '', zone, value) for the assist network.
 
 A team-game's NBL events are used only when its lineups reproduce the official box score (nbl_lineups.check: five on
@@ -24,6 +27,7 @@ import nbl_lineups as NL
 import nbl_shots as NS
 
 CLUTCH_SEC, CLUTCH_MARGIN, TRANS_SEC = 300, 5, 7
+TIME_BINS = (8, 16)                  # seconds into a possession: under 8, 8 to 16, 16 or more
 SRC = NS.SRC
 
 
@@ -66,8 +70,10 @@ def ft_of(a):
     return None
 
 
-def build(m, key):
-    """one match -> {team: events team entry (events.py's shape)}, last period. key: NBL player id -> site id"""
+def build(m, key, when=None):
+    """one match -> {team: events team entry (events.py's shape)}, last period. key: NBL player id -> site id. when: a
+    dict to fill with each counted shot's seconds into the possession, {id(play): seconds, -1 after an offensive rebound,
+    -2 where a play filed out of its time leaves them unknown}"""
     home, away = m["home"], m["away"]
     clubs, opp = [home, away], {home: away, away: home}
     plays = NS.plays_of(m)               # less any free throw the official box score doesn't count
@@ -79,10 +85,11 @@ def build(m, key):
     T = {c: {"rot": collections.defaultdict(list),
              "clutch": {"sec": 0, "f": collections.Counter(), "a": collections.Counter(), "p": collections.defaultdict(collections.Counter)},
              "poss": {k: [0, 0] for k in ("steal", "dto", "dreb", "make", "other")},
-             "trans": [0, 0], "sc": [0, 0], "fg": collections.Counter(), "pts": 0} for c in clubs}
+             "trans": [0, 0], "sc": [0, 0], "time": [[0, 0], [0, 0], [0, 0]], "tsec": 0.0, "fg": collections.Counter(),
+             "pts": 0} for c in clubs}
     pers = sorted({NL.per_no(a) for a in plays} | {1, 2, 3, 4})
     pos = None
-    state = {"pos": None}
+    state = {"pos": None, "last": 0.0}
 
     def close(p):
         if not p:
@@ -93,6 +100,10 @@ def build(m, key):
             X["trans"][0] += 1; X["trans"][1] += p["tr_pts"]
         if p["oreb"]:
             X["sc"][0] += 1; X["sc"][1] += p["sc_pts"]
+        if p["first"] is not None and p["first"] - p["t0"] >= -2:       # (a play filed out of its time: not timed)
+            d = max(0.0, p["first"] - p["t0"])
+            b = X["time"][0 if d < TIME_BINS[0] else 1 if d < TIME_BINS[1] else 2]
+            b[0] += 1; b[1] += p["pts"]; X["tsec"] += d
 
     def start(team, typ, t0):
         close(state["pos"])
@@ -106,7 +117,9 @@ def build(m, key):
             if lt and lt[0] in ("steal", "dto", "make"):
                 start(team, lt[0], lt[1])
             else:
-                start(team, "other", lt[1] if lt else g)
+                # no play by the opponent since the quarter began: the ball was theirs from the start of the quarter,
+                # or (after a jump ball, say) from the last play
+                start(team, "other", lt[1] if lt else state["last"])
         p = state["pos"]
         if p["first"] is None:
             p["first"] = g
@@ -115,6 +128,7 @@ def build(m, key):
     for per in pers:
         L = NL.plen(per)
         close(state["pos"]); state["pos"] = None
+        state["last"] = poff(per)
         last_term = {c: None for c in clubs}
         prev_ft_nonfinal = False
         last = 0.0
@@ -180,6 +194,9 @@ def build(m, key):
                     state["pos"]["oreb"] = True
             else:
                 act(tm, g, last_term)
+                if kind == "fg" and when is not None:
+                    q = state["pos"]
+                    when[id(a)] = -1 if q["oreb"] else -2 if g - q["t0"] < -2 else max(0, int(round(g - q["t0"])))
                 if kind == "tov":
                     last_term[tm] = ("steal" if i in stl else "dto", g)
                 elif kind == "fg":
@@ -188,6 +205,7 @@ def build(m, key):
                     f = ft_of(a)
                     if f and f[0] == f[1]:
                         last_term[tm] = ("make", g)
+            state["last"] = g
             # points
             pv = 0
             if made:
@@ -258,10 +276,22 @@ def build(m, key):
             "rot": {a: [[round(s), round(e)] for s, e in v if e - s >= 1] for a, v in X["rot"].items()},
             "clutch": {"sec": round(X["clutch"]["sec"]), "f": dict(X["clutch"]["f"]), "a": dict(X["clutch"]["a"]),
                        "p": {a: {k: int(v) for k, v in s.items() if v} for a, s in X["clutch"]["p"].items()}},
-            "poss": X["poss"], "trans": X["trans"], "sc": X["sc"], "pts": X["pts"],
+            "poss": X["poss"], "trans": X["trans"], "sc": X["sc"], "time": X["time"], "tsec": round(X["tsec"]), "pts": X["pts"],
             "fg": [[s, a, z, v, n] for (s, a, z, v), n in sorted(X["fg"].items())],
         }
     return out, max(pers)
+
+
+def shot_times(m, box):
+    """{id(play): seconds into the possession, or -1 after an offensive rebound} for every shot of the teams whose walk
+    reproduces the box score's points and made field goals (box: {team: this site's line}); the others are left out"""
+    when = {}
+    try:
+        built, _ = build(m, lambda pid: pid or "0", when)
+    except Exception:
+        return {}
+    good = {t for t, b in box.items() if t in built and built[t]["pts"] == b["pts"] and sum(r[4] for r in built[t]["fg"]) == b["fgm"]}
+    return {id(a): when[id(a)] for a in NS.plays_of(m) if id(a) in when and a.get("team") in good}
 
 
 def apply(events, games, players, off, pairs, index, prev=None):
@@ -314,9 +344,13 @@ def apply(events, games, players, off, pairs, index, prev=None):
             if fgm != b["fgm"]:
                 bad.append(f"made field goals {fgm}, box {b['fgm']}")
             px = (pv.get("teams") or {}).get(t)
-            if bad and (pv.get("src") or {}).get(t) == "nbl" and px and px.get("ok") and px.get("pts") == b["pts"] \
+            worse = bad or (["the feed's copy came jumbled"] if m.get("jumbled") else [])
+            if worse and (pv.get("src") or {}).get(t) == "nbl" and px and px.get("ok") and px.get("pts") == b["pts"] \
                     and sum(r[4] for r in px.get("fg") or []) == b["fgm"]:
                 # this run's NBL data doesn't add up but last run's did: keep last run's
+                bad = worse
+                if "time" not in px and X["pts"] == b["pts"] and fgm == b["fgm"]:
+                    px = {**px, "time": X["time"], "tsec": X["tsec"]}
                 doc["teams"][t] = px
                 src[t] = "nbl"
                 doc["names"].update({k: v for k, v in (pv.get("names") or {}).items() if k not in doc["names"]})
@@ -328,6 +362,8 @@ def apply(events, games, players, off, pairs, index, prev=None):
                 n["espn" if t in doc["teams"] else "nbl, not adding up"] += 1
                 rep.append(f"{tag} {t}: NBL events not used ({'; '.join(bad[:3])})" + ("" if t in doc["teams"] else " - none"))
                 if t in doc["teams"]:
+                    if X["pts"] == b["pts"] and fgm == b["fgm"]:     # only the lineups are off: the possessions stand
+                        doc["teams"][t].update(time=X["time"], tsec=X["tsec"])
                     continue
             X["ok"] = not bad
             doc["teams"][t] = X
