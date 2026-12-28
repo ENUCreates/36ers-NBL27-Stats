@@ -2,12 +2,9 @@
  "status": {
   "lastGameDate": "2026-12-27",
   "source": "ESPN box scores, checked against the NBL's official box scores; lineups, shots, rotations, clutch and assists from the NBL's own play-by-play (ESPN's where it doesn't add up); full rebuild once a day",
-  "updatedAt": "2026-12-28T08:59:05+11:00",
+  "updatedAt": "2026-12-29T08:59:02+11:00",
   "games": 104,
-  "changes": [
-   "added 2026-12-27 New Zealand Breakers 94 at Illawarra Hawks 105",
-   "added 2026-12-27 Cairns Taipans 88 at Brisbane Bullets 104"
-  ],
+  "changes": [],
   "official": {
    "games": 104,
    "pending": 0,
@@ -382,7 +379,7 @@
    ],
    "fouls": 126,
    "notes": [],
-   "checkedAt": "2026-12-28T08:59:05+11:00"
+   "checkedAt": "2026-12-29T08:59:02+11:00"
   },
   "fromOfficial": [
    "2026-12-05 South East Melbourne Phoenix at Cairns Taipans: from the NBL's official box score (ESPN: Cairns Taipans points don't reconcile (101 vs 103))",
@@ -394,7 +391,7 @@
    "x": 25,
    "y": 0
   },
-  "checkedAt": "2026-12-28T08:59:05+11:00",
+  "checkedAt": "2026-12-29T08:59:02+11:00",
   "games": 104,
   "medianErr": 0.24,
   "mismatches": 0,
@@ -404,12 +401,12 @@
   }
  },
  "players_status": {
-  "checkedAt": "2026-12-28T08:59:05+11:00",
+  "checkedAt": "2026-12-29T08:59:02+11:00",
   "games": 104,
   "mismatches": 0
  },
  "lineups_status": {
-  "checkedAt": "2026-12-28T08:59:05+11:00",
+  "checkedAt": "2026-12-29T08:59:02+11:00",
   "games": 104,
   "invalid": 0,
   "method": "Who is on the floor: the NBL's own play-by-play (every substitution recorded) wherever it reproduces the official box score - every player's minutes and plus-minus (nbl_lineups.py); otherwise solved from ESPN play-by-play and matched to each player's official minutes and plus-minus (oncourt.py)",
@@ -430,7 +427,7 @@
   ]
  },
  "pshots_status": {
-  "checkedAt": "2026-12-28T08:59:05+11:00",
+  "checkedAt": "2026-12-29T08:59:02+11:00",
   "games": 104,
   "basket": {
    "x": 25,
@@ -448,7 +445,7 @@
   "frame": "x across the court 0-50 ft with the basket at 25, y = feet from the basket toward halfway"
  },
  "events_status": {
-  "checkedAt": "2026-12-28T08:59:05+11:00",
+  "checkedAt": "2026-12-29T08:59:02+11:00",
   "games": 104,
   "badTeamGames": 0,
   "sources": {
@@ -462,7 +459,7 @@
   "method": "Rotations, clutch, possessions (how each began and how long to its first shot, free throw or turnover) and assists from the NBL's own play-by-play wherever its lineups reproduce the official box score (nbl_events.py); otherwise from ESPN's (events.py)"
  },
  "periods_status": {
-  "checkedAt": "2026-12-28T08:59:05+11:00",
+  "checkedAt": "2026-12-29T08:59:02+11:00",
   "games": 104,
   "notes": [
    "team stats by period: 104 by period",
