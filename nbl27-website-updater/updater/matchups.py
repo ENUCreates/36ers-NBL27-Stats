@@ -23,11 +23,13 @@ before it (frozen from the previous run, like its tip); games played before fact
 Writes data/matchups.json (games still to play + today's team numbers) and data/matchups_played.json (played games).
 Usage: python3 matchups.py <repo_root>
 """
-import collections, datetime, json, os, sys
+import collections, datetime, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import availability as AV  # noqa: E402
 import ladder as L  # noqa: E402
+from rounding import fixed, mins, rnd  # noqa: E402
 
 SHORT = {"Adelaide 36ers": "Adelaide", "Brisbane Bullets": "Brisbane", "Cairns Taipans": "Cairns",
          "Illawarra Hawks": "Illawarra", "Melbourne United": "Melbourne", "New Zealand Breakers": "NZ Breakers",
@@ -46,20 +48,62 @@ def ordn(n):
 
 
 def pct(x, d=1):
-    return "–" if x is None else f"{100 * x:.{d}f}%"
+    return "–" if x is None else f"{fixed(100 * x, d)}%"
 
 
 def sgn(x, d=1):
     """signed, with a real minus sign; a value that rounds to zero is plain 0.0"""
     if x is None:
         return "–"
-    s = f"{x:+.{d}f}"
+    s = f"{rnd(x, d):+.{d}f}"
     return s[1:] if float(s) == 0 else s.replace("-", "−")
 
 
 def dshort(iso):
-    d = datetime.date.fromisoformat(iso)
-    return f"{d.day} {d:%b}"
+    return AV.day(iso)
+
+
+def rec(w, l):
+    """a record, with a real dash: 11–10"""
+    return f"{w}–{l}"
+
+
+def tidy(snap):
+    """A game's facts kept from an earlier day, in today's wording. Only words change: every number stays as it was (and a
+    team's small changes, left out of the list until 20 Nov, are given as one figure so its parts add up)."""
+    out = {}
+    W = snap.get("why") or {}
+    sides = [(W.get("adj" + s), W.get("avail" + s) or []) for s in "HA"]
+    lines = [f for f in snap.get("facts") or [] if f["k"] == "out" and " points for who's available: " in f["t"]]
+    if len(lines) == 2:
+        for f, (tot, det) in zip(lines, sides):
+            rest = (tot or 0) - sum(x["pts"] for x in det)
+            if det and rnd(rest) != 0 and "smaller changes" not in f["t"]:
+                f["t"] = f["t"].replace(").", f"); smaller changes for the rest of the roster {sgn(rest)} between them.", 1)
+    for k in ("availH", "availA"):
+        for x in (snap.get("why") or {}).get(k) or []:
+            w = x["why"]
+            m = re.match(r"injury list: (Out for the season|Out|Day-to-Day)(?:, (.*?))?(?:, back (.*)|, return TBC)$", w)
+            p = re.match(r"played (\d+) of (\d+) games this season, (\d+) of (\d+) leaving out (the \d+ before his first)?(?: and )?(?:(\d+) missed in (?:a row|(\d+) runs of 3\+))?$", w)
+            if m:
+                c = x.get("chance")
+                new = AV.listed({"cls": {"Out for the season": "season", "Day-to-Day": "dtd"}.get(m[1], "out"), "injury": m[2], "ret": m[3]}, c)
+                new += AV.WORSE if (c == 0 and x["pts"] > 0) or (c == 1 and x["pts"] < 0) else ""
+            elif p:
+                new = AV.games_played(p[1], p[2], p[3], p[4], p[5], p[6], int(p[7] or 1))
+            else:
+                continue
+            out[(x["name"], w)] = new
+            x["why"] = new
+    for f in snap.get("facts") or []:
+        t = f["t"]
+        for (name, old), new in out.items():
+            t = re.sub(re.escape(name) + r" ([+−]?\d+\.\d) \(" + re.escape(old) + r"\)", lambda m: f"{name} {m[1]} ({new})", t)
+        t = re.sub(r"(?<![\d–-])(\d{1,3})-(\d{1,3})(?![\d–-])", r"\1–\2", t)
+        t = re.sub(r"\bSep\b", "Sept", t).replace("−0.0 points", "0.0 points").replace("this season: Split ", "this season: level at ").replace(" on the road.", " away.")
+        t = re.sub(r"turn it over on (\S+) of possessions \((\w+)\); (.+?) force turnovers on (\S+) \(", r"have a turnover rate of \1 (\2); \3 force one of \4 (", t)
+        f["t"] = re.sub(r"\b1st-(fastest|slowest)", r"\1", t)
+    return snap
 
 
 def poss(name):
@@ -137,7 +181,7 @@ def season(games, events, shots, players, TEAMS, results=()):
                 break
         e = ev[t]
         S[t] = {"gp": n, "wl": wl(lg), "home": wl(home), "away": wl(away), "last5": "".join("W" if r["pts"] > r["opts"] else "L" for r in l5),
-                "m5": round(sum(r["pts"] - r["opts"] for r in l5) / len(l5), 1), "streak": streak,
+                "m5": rnd(sum(r["pts"] - r["opts"] for r in l5) / len(l5)), "streak": streak,
                 "close": wl([r for r in lg if abs(r["pts"] - r["opts"]) <= 5]), "lastDate": lg[-1]["date"],
                 "ppg": s["pts"] / n, "oppg": o["pts"] / n, "margin": (s["pts"] - o["pts"]) / n,
                 "pace": 40 * x["poss"] / x["mins"], "ortg": 100 * s["pts"] / x["poss"], "drtg": 100 * o["pts"] / x["poss"],
@@ -149,16 +193,16 @@ def season(games, events, shots, players, TEAMS, results=()):
                 "otpar": div(o["tpa"], o["fga"]), "tpp": div(s["tpm"], s["tpa"]), "otpp": div(o["tpm"], o["tpa"]),
                 "rim": div(zn[t]["ra"], zn[t]["fga"]), "orim": div(zn[t]["ora"], zn[t]["ofga"]),
                 "trans": div(e["tr"], e["g"]), "otrans": div(e["otr"], e["g"]), "sc": div(e["sc"], e["g"]), "osc": div(e["osc"], e["g"])}
-    # ladder position now: win %, then points difference
+    # ladder position now: win %, then points percentage (points for / points against), as on the NBL's ladder
     have = [t for t in TEAMS if S[t]["gp"]]
-    lad = sorted(have, key=lambda t: (-S[t]["wl"][0] / sum(S[t]["wl"]), -S[t]["margin"]))
+    pp = {t: sum(r["pts"] for r in T[t]["log"]) / max(1, sum(r["opts"] for r in T[t]["log"])) for t in have}
+    lad = sorted(have, key=lambda t: (-S[t]["wl"][0] / sum(S[t]["wl"]), -pp[t]))
     for i, t in enumerate(lad):
         S[t]["ladder"] = i + 1
     for k, good in DIRS.items():
-        vals = [(t, S[t].get(k)) for t in have if S[t].get(k) is not None]
-        order = sorted(vals, key=lambda tv: -tv[1] if good in (True, None) else tv[1])
-        for i, (t, v) in enumerate(order):
-            S[t].setdefault("rk", {})[k] = i + 1
+        vals = {t: S[t][k] for t in have if S[t].get(k) is not None}
+        for t, v in vals.items():               # teams level on a number share its rank, as on the page
+            S[t].setdefault("rk", {})[k] = 1 + sum((u > v) if good in (True, None) else (u < v) for u in vals.values())
     return S
 
 
@@ -170,7 +214,7 @@ def player_lines(players, TEAMS):
                 if t not in P or not (x.get("min") or 0) > 0:
                     continue
                 p = P[t].setdefault(x["id"], {"id": x["id"], "name": x["name"], "gp": 0, "min": 0, "pts": 0})
-                p["gp"] += 1; p["min"] += x["min"]; p["pts"] += x.get("pts") or 0
+                p["gp"] += 1; p["min"] += mins(x["min"]); p["pts"] += x.get("pts") or 0
     return P
 
 
@@ -188,8 +232,8 @@ def ratings_then(M, TEAMS):
     R = {}
     for t in TEAMS:
         i = M["ix"][t]; n = M["gp_t"][t]; sc = M["shoot"][t]
-        r3 = lambda a, b: round(a / b, 3) if b else None
-        R[t] = {"rating": round(float(M["mu"][i]), 2), "margin": None, "luck": round(M["luck_t"][t] / n, 2) if n else None,
+        r3 = lambda a, b: rnd(a / b, 3) if b else None
+        R[t] = {"rating": round(float(M["mu"][i]), 4), "margin": None, "luck": round(M["luck_t"][t] / n, 4) if n else None,
                 "shoot": {"tp": r3(sc["tpm"], sc["tpa"]), "xtp": r3(sc["x3"], sc["tpa"]), "otp": r3(sc["otpm"], sc["otpa"]),
                           "oxtp": r3(sc["ox3"], sc["otpa"]), "ft": r3(sc["ftm"], sc["fta"]), "xft": r3(sc["xft"], sc["fta"]),
                           "oft": r3(sc["oftm"], sc["ofta"]), "oxft": r3(sc["oxft"], sc["ofta"])}}
@@ -248,8 +292,8 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
         why["imp"] = {k: im[k] for k in ("share", "team", "ratings", "h", "a")}
     for t in (H, A):
         mg = S[t].get("margin") if S[t]["gp"] else None
-        why["build"][t] = {"margin": round(mg, 1) if mg is not None else None, "luck": R[t]["luck"],
-                           "adj": round(mg - R[t]["luck"], 1) if mg is not None and R[t]["luck"] is not None else None,
+        why["build"][t] = {"margin": rnd(mg) if mg is not None else None, "luck": R[t]["luck"],
+                           "adj": rnd(mg - R[t]["luck"]) if mg is not None and R[t]["luck"] is not None else None,
                            "rating": R[t]["rating"]}
     F = []
     # 1. shooting luck, the biggest single driver of the gap between record and rating (in the %)
@@ -273,9 +317,9 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
             most = " (the most in the league)"
         elif x["luck"] > 0 and lk and lk[-1] == t:
             most = " (the most in the league)"
-        verb = f"lost {abs(x['luck']):.1f} points a game to" if x["luck"] < 0 else f"gained {x['luck']:.1f} points a game from"
+        verb = f"lost {fixed(-x['luck'])} points a game to" if x["luck"] < 0 else f"gained {fixed(x['luck'])} points a game from"
         F.append({"k": "model", "t": f"{nm} have {verb} shooting luck{most}" + (f": {'; '.join(parts)}" if parts else "")
-                  + f". The model takes luck out, so it rates them {ordn(rk[t])} on strength; they're {ordn(S[t]['ladder'])} on the ladder at {S[t]['wl'][0]}-{S[t]['wl'][1]}."})
+                  + f". The model takes luck out, so it rates them {ordn(rk[t])} on strength; they're {ordn(S[t]['ladder'])} on the ladder at {rec(*S[t]['wl'])}."})
     # 2. availability (in the %): each player who changes this team's strength for this game, then the rest of the list
     if av:
         for t, tot, det in ((H, av["h"], av["hp"]), (A, av["a"], av["ap"])):
@@ -283,10 +327,10 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
             listed = [r for r in (inj or {}).get(t, []) if r["cls"] != "retired"]
             parts = [f"{x['name']} {sgn(x['pts'])} ({x['why']})" for x in det]
             others = tot - sum(x["pts"] for x in det)        # everyone under a quarter of a point, so the parts add up
-            if parts and round(others, 1) != 0:
+            if parts and rnd(others) != 0:
                 parts.append(f"smaller changes for the rest of the roster {sgn(others)} between them")
             quiet = [r["name"] for r in listed if r.get("id") not in {x["id"] for x in det}]
-            none = "small changes only, none worth a quarter of a point" if round(tot, 1) != 0 else "no changes worth a quarter of a point"
+            none = "small changes only, none worth a quarter of a point" if rnd(tot) != 0 else "no changes worth a quarter of a point"
             txt = f"{nm} {sgn(tot)} points for who's available: " + ("; ".join(parts) if parts else none) + "."
             if quiet:
                 names = quiet[0] if len(quiet) == 1 else ", ".join(quiet[:-1]) + " and " + quiet[-1]
@@ -305,7 +349,7 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
             new = [r for r in lst if (r.get("gp") or 0) >= 3 and (r.get("mpg") or 0) >= 15 and r.get("missed", 0) <= 2 and r["cls"] != "dtd"]
             old = [r for r in lst if (r.get("mpg") or 0) >= 15 and r.get("teamGames") and r.get("missed", 0) >= r["teamGames"] / 2]
             if new:
-                txt += " " + " and ".join(f"{r['name']} ({r['ppg']:.1f} points, {r['mpg']:.0f} minutes a game)" for r in new) \
+                txt += " " + " and ".join(f"{r['name']} ({fixed(r['ppg'])} points, {fixed(r['mpg'], 0)} minutes a game)" for r in new) \
                        + (" has" if len(new) == 1 else " have") + f" only just gone out, so {poss(nm)} numbers still include " + ("him." if len(new) == 1 else "them.")
             if old:
                 txt += " " + " and ".join(f"{r['name']} has missed {r['missed']} of {r['teamGames']} games" for r in old) \
@@ -315,10 +359,10 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
     if im:
         for t, r, top in ((H, im["h"], im["hp"]), (A, im["a"], im["ap"])):
             F.append({"k": "imp", "t": f"{SHORT.get(t, t)}: the players expected to play rate {sgn(r)} points a game together. The biggest parts: "
-                      + ", ".join(f"{n} {sgn(x)} per 100 possessions in {q:.0f} minutes" if i == 0 else f"{n} {sgn(x)} in {q:.0f}"
+                      + ", ".join(f"{n} {sgn(x)} per 100 possessions in {fixed(q, 0)} minutes" if i == 0 else f"{n} {sgn(x)} in {fixed(q, 0)}"
                                   for i, (n, q, x) in enumerate(top)) + "."})
         if (im["team"] > 0) != (im["ratings"] > 0) and min(abs(im["team"]), abs(im["ratings"])) >= 0.05:
-            side = lambda v: f"{SHORT.get(H, H) if v > 0 else SHORT.get(A, A)} by {abs(v):.1f}"
+            side = lambda v: f"{SHORT.get(H, H) if v > 0 else SHORT.get(A, A)} by {fixed(abs(v))}"
             F.append({"k": "imp", "t": f"The two parts of this tip don't agree: team results have {side(im['team'])}, the Impact ratings "
                       f"{side(im['ratings'])}. In 124 past games like that, the ratings' pick won 68 and the team results' 56: close to a coin flip."})
     # 3. head to head this season
@@ -328,7 +372,8 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
         F.append({"k": "h2h", "t": "First meeting this season."})
     else:
         wH = sum((x["home"]["team"] == H) == (x["home"]["pts"] > x["away"]["pts"]) for x in met)
-        lead = f"{nH} lead {wH}-{len(met) - wH}" if wH > len(met) - wH else f"{nA} lead {len(met) - wH}-{wH}" if wH < len(met) - wH else f"Split {wH}-{wH}"
+        wA = len(met) - wH
+        lead = f"{nH} lead {rec(wH, wA)}" if wH > wA else f"{nA} lead {rec(wA, wH)}" if wH < wA else f"level at {rec(wH, wA)}"
         res = []
         for x in met:
             hw = x["home"]["pts"] > x["away"]["pts"]
@@ -338,14 +383,13 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
         F.append({"k": "h2h", "t": f"Head to head this season: {lead}. " + "; ".join(res) + "."})
     # 4. style of play: where one side's strength meets the other's weakness (biggest rank gaps)
     pairs = [("efg", "oefg", "Shooting", "have a {v} eFG%", "allow {v}"),
-             ("tov", "otov", "Turnovers", "turn it over on {v} of possessions", "force turnovers on {v}"),
+             ("tov", "otov", "Turnovers", "have a turnover rate of {v}", "force one of {v}"),
              ("orb", "drb", "Offensive rebounds", "rebound {v} of their own misses", "rebound {v} of opponents' misses"),
              ("ftr", "oftr", "Free throws", "get {v} free throws a shot", "allow {v}"),
              ("trans", "otrans", "Transition", "score {v} transition points a game", "allow {v}"),
              ("sc", "osc", "Second chances", "score {v} second-chance points a game", "allow {v}")]
-    fmt = {"efg": pct, "oefg": pct, "tov": pct, "otov": pct, "orb": pct, "drb": pct, "ftr": lambda v: f"{v:.2f}",
-           "oftr": lambda v: f"{v:.2f}", "trans": lambda v: f"{v:.1f}", "otrans": lambda v: f"{v:.1f}",
-           "sc": lambda v: f"{v:.1f}", "osc": lambda v: f"{v:.1f}"}
+    fmt = {"efg": pct, "oefg": pct, "tov": pct, "otov": pct, "orb": pct, "drb": pct, "ftr": lambda v: fixed(v, 2),
+           "oftr": lambda v: fixed(v, 2), "trans": fixed, "otrans": fixed, "sc": fixed, "osc": fixed}
     edges = []
     for X, Y in ((H, A), (A, H)):
         for ko, kd, label, to, td in pairs:
@@ -364,11 +408,12 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
     if rpH and rpA and abs(rpH - rpA) >= 6:
         fast, slow = (H, A) if rpH < rpA else (A, H)
         n_ = len([t for t in S if S[t]["gp"]])
-        F.append({"k": "style", "t": f"Pace: {SHORT.get(fast, fast)} play the {ordn(S[fast]['rk']['pace'])}-fastest pace ({S[fast]['pace']:.1f} possessions a game), "
-                                     f"{SHORT.get(slow, slow)} the {ordn(n_ + 1 - S[slow]['rk']['pace'])}-slowest ({S[slow]['pace']:.1f})."})
+        nth = lambda r: "" if r == 1 else ordn(r) + "-"
+        F.append({"k": "style", "t": f"Pace: {SHORT.get(fast, fast)} play the {nth(S[fast]['rk']['pace'])}fastest pace ({fixed(S[fast]['pace'])} possessions a game), "
+                                     f"{SHORT.get(slow, slow)} the {nth(n_ + 1 - S[slow]['rk']['pace'])}slowest ({fixed(S[slow]['pace'])})."})
     # 5. form (the model weights every game the same)
     if sh["gp"] >= 3 and sa["gp"] >= 3:
-        w5 = lambda s: f"{s['last5'].count('W')}-{s['last5'].count('L')}"
+        w5 = lambda s: rec(s["last5"].count("W"), s["last5"].count("L"))
         txt = f"Last five: {nH} {w5(sh)} (average margin {sgn(sh['m5'])}), {nA} {w5(sa)} ({sgn(sa['m5'])})."
         for t, s in ((H, sh), (A, sa)):
             if abs(s["streak"]) >= 3:
@@ -382,11 +427,11 @@ def snapshot(g, fx, games_before, S, R, hca, gsd, P, inj, state, asof, p=None, m
         hw, aw = sh["home"], sa["away"]
         ext = lambda r: sum(r) >= 3 and (r[0] / sum(r) <= 0.25 or r[0] / sum(r) >= 0.75)
         if ext(hw) or ext(aw):
-            F.append({"k": "split", "t": f"{nH} are {hw[0]}-{hw[1]} at home; {nA} are {aw[0]}-{aw[1]} on the road."})
+            F.append({"k": "split", "t": f"{nH} are {rec(*hw)} at home; {nA} are {rec(*aw)} away."})
     # 8. close games (they tend to even out)
     for t, s in ((H, sh), (A, sa)):
         if s["gp"] and abs(s["close"][0] - s["close"][1]) >= 3:
-            F.append({"k": "close", "t": f"{SHORT.get(t, t)} are {s['close'][0]}-{s['close'][1]} in games decided by five points or fewer; close-game records tend to even out."})
+            F.append({"k": "close", "t": f"{SHORT.get(t, t)} are {rec(*s['close'])} in games decided by five points or fewer; close-game records tend to even out."})
 
     return {"state": state, "asOf": asof, "why": why, "facts": F, "h2h": h2h, "rest": {H: rH, A: rA}}
 
@@ -400,14 +445,14 @@ def team_part(t, S, R, P, inj):
     s = S[t]
     ranked = sorted([u for u in R if R[u]["rating"] is not None], key=lambda u: -R[u]["rating"])
     tape = {k: s.get(k) for k in ("gp", "wl", "home", "away", "last5", "streak", "close", "ladder")}
-    tape.update({k: (round(s[k], 3) if s.get(k) is not None else None) for k in RATE3})
-    tape.update({k: (round(s[k], 1) if s.get(k) is not None else None) for k in PER1})
+    tape.update({k: (rnd(s[k], 3) if s.get(k) is not None else None) for k in RATE3})
+    tape.update({k: (rnd(s[k]) if s.get(k) is not None else None) for k in PER1})
     tape["rk"] = {k: v for k, v in s.get("rk", {}).items() if k in RATE3 + PER1}
     tape.update(rating=R[t]["rating"], ratingRk=ranked.index(t) + 1 if t in ranked else None, luck=R[t]["luck"],
                 shoot={k: (R[t]["shoot"] or {}).get(k) for k in ("tp", "xtp", "otp", "oxtp")})
     ps = [x for x in P[t].values() if x["gp"] >= min(3, max(1, s["gp"] // 2))]
     out = {r["id"]: r for r in (inj or {}).get(t, []) if r.get("id")} if inj is not None else {}
-    lead = [{"id": x["id"], "name": x["name"], "gp": x["gp"], "ppg": round(x["pts"] / x["gp"], 1), "mpg": round(x["min"] / x["gp"], 1),
+    lead = [{"id": x["id"], "name": x["name"], "gp": x["gp"], "ppg": rnd(x["pts"] / x["gp"]), "mpg": rnd(x["min"] / x["gp"]),
              **({"out": out[x["id"]]["cls"]} if x["id"] in out else {})} for x in sorted(ps, key=lambda x: -x["pts"] / x["gp"])[:3]]
     part = {"tape": tape, "leaders": lead}
     if inj is not None:
@@ -441,6 +486,8 @@ def build(root):
             gid[x["id"]] = min(c, key=lambda g: abs((datetime.date.fromisoformat(g["date"]) - datetime.date.fromisoformat(x["date"])).days))
     now = datetime.datetime.now(L.SYD).isoformat(timespec="seconds")
     res = [x for x in fx if x.get("scoreFrom") == "nbl" and x.get("hs") is not None]   # the NBL's score, no box score yet
+    # played: every result, those included, for the meetings between two teams
+    played = games + [{"date": x["date"], "home": {"team": x["home"], "pts": x["hs"]}, "away": {"team": x["away"], "pts": x["as"]}} for x in res]
     S_now = season(games, events, shots, players, TEAMS, res)
     P_now = player_lines(players, TEAMS)
     R_now, hca_now, gsd_now = ratings_now(lad)
@@ -455,17 +502,17 @@ def build(root):
             if pv and pv.get("state") == "pre" and (x.get("start") or "9") <= now_utc and not x.get("postponed"):
                 # tipped off but not in this site's data yet: the facts as they stood before tip-off stand, with both
                 # teams' numbers of that day (as ladder.py keeps the tip)
-                out[x["id"]] = pv if pv.get("teams") else dict(pv, teams={t: prev_teams.get(t) for t in (x["home"], x["away"])})
+                out[x["id"]] = tidy(pv if pv.get("teams") else dict(pv, teams={t: prev_teams.get(t) for t in (x["home"], x["away"])}))
                 n["pre, under way"] += 1
             else:
-                out[x["id"]] = snapshot(x, fx, games, S_now, R_now, hca_now, gsd_now, P_now, inj_now, "pre", now)
+                out[x["id"]] = snapshot(x, fx, played, S_now, R_now, hca_now, gsd_now, P_now, inj_now, "pre", now)
                 n["pre"] += 1
         elif pv and pv.get("state") == "pre":
             # played since the last run: keep the facts as they stood before it, with both teams' numbers of that day
-            out[x["id"]] = dict(pv, state="frozen", teams=pv.get("teams") or {t: prev_teams.get(t) for t in (x["home"], x["away"])})
+            out[x["id"]] = tidy(dict(pv, state="frozen", teams=pv.get("teams") or {t: prev_teams.get(t) for t in (x["home"], x["away"])}))
             n["frozen now"] += 1
         elif pv and pv.get("state") in ("frozen", "backtest"):
-            out[x["id"]] = pv; n["kept"] += 1
+            out[x["id"]] = tidy(pv); n["kept"] += 1
         else:
             g = gid.get(x["id"])
             d = g["date"] if g else x["date"]

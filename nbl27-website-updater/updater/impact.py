@@ -448,7 +448,7 @@ def run(root, off, pairs, index):
         teams = [t for t, _ in p["teams"].most_common()]
         O = v["oB"] + v["oC"]; Dv = v["dB"] + v["dC"]
         r2 = lambda x: round(float(x), 2)
-        rec = {"k": k, "n": nm, "t": teams[0], "g": p["g"], "gs": p["gs"], "mn": round(p["min"], 1), "ps": round(p["poss"], 1),
+        rec = {"k": k, "n": nm, "t": teams[0], "g": p["g"], "gs": p["gs"], "mn": round(p["min"], 2), "ps": round(p["poss"], 1),
                "r": [r2(x) for x in v["rates"]], "o": r2(O), "d": r2(Dv), "ob": r2(v["oB"]), "oc": r2(v["oC"]), "db": r2(v["dB"]),
                "dc": r2(v["dC"]), "sd": r2(v["sd"]), "pg": r2((O + Dv) * p["poss"] / p["g"] / 100)}
         if len(teams) > 1:

@@ -29,8 +29,10 @@ the same API official.py reads). Deterministic: a fixed random seed, so the same
      A game the NBL has called off without a result ("postponed": true, the page's label) is still to be played: it
      stays in the simulation, isn't the current round's, and has who's available worked out as for a game after all
      the others until the NBL gives it a new date.
-     Ladder order in each run: wins, then wins between the tied teams, then points difference in those games, then
-     overall points difference.
+     Ladder order in each run: wins, then points percentage (points for / points against, every game), the NBL's own
+     tie-break. Its past ladders show it: in 2024-25 Adelaide took sixth from Tasmania on percentage, both 13-16, though
+     Tasmania had won their series; the same rule put South East Melbourne above Sydney in 2020-21 and 2024-25 and Perth
+     above Melbourne in 2022-23. Each game to come is split round the points its two teams usually make together.
   5. Projected record = the average wins, rounded so the ladder still adds up (largest remainder).
   6. Availability: for each game to come, both teams' strengths are adjusted for who is out or back compared with
      the games they were built on (availability.py: the injury list, calibrated on 1,458 past NBL games).
@@ -58,6 +60,7 @@ sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 import official as O  # noqa: E402
 import availability as AV  # noqa: E402
+from rounding import rnd  # noqa: E402
 
 SYD = datetime.timezone(datetime.timedelta(hours=11))   # dates as the site uses them (NBL27 runs in AEDT)
 SIMS, SEED = 100000, 27
@@ -309,15 +312,11 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None, impac
 
     # ---- current records ----
     W, L, PF, PA, GP = (collections.Counter() for _ in range(5))
-    known = collections.defaultdict(lambda: [0, 0.0])
     close = collections.defaultdict(lambda: [0, 0])
     for h, a, hp, ap in ([(g["home"]["team"], g["away"]["team"], g["home"]["pts"], g["away"]["pts"]) for g in games]
                          + [(r["home"], r["away"], *r["nblScore"]) for r in res]):
         PF[h] += hp; PA[h] += ap; PF[a] += ap; PA[a] += hp; GP[h] += 1; GP[a] += 1
         (W if hp > ap else L)[h] += 1; (W if ap > hp else L)[a] += 1
-        i, j = ix[h], ix[a]
-        known[(i, j)][0] += hp > ap; known[(j, i)][0] += ap > hp
-        known[(i, j)][1] += hp - ap; known[(j, i)][1] += ap - hp
         if abs(hp - ap) <= 5:
             close[h][0 if hp > ap else 1] += 1; close[a][0 if ap > hp else 1] += 1
 
@@ -347,8 +346,10 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None, impac
     adjd = np.array([a["h"][0] - a["a"][0] + (i[0] if i else 0.0) for a, i in zip(ADJ, IMP)], float)
     sh = np.array([ix[r["home"]] for r in sched], int); sa = np.array([ix[r["away"]] for r in sched], int)
     wins = np.tile(np.array([W[t] for t in TEAMS], float), (SIMS, 1))
-    pdiff = np.tile(np.array([PF[t] - PA[t] for t in TEAMS], float), (SIMS, 1))
-    marg = np.zeros((SIMS, 0))
+    pfor = np.tile(np.array([PF[t] for t in TEAMS], float), (SIMS, 1))
+    pagn = np.tile(np.array([PA[t] for t in TEAMS], float), (SIMS, 1))
+    lgtot = sum(PF[t] + PA[t] for t in TEAMS) / max(1, sum(GP[t] for t in TEAMS))      # both teams' points in a game
+    usual = lambda t: (PF[t] + PA[t]) / GP[t] if GP[t] else lgtot
     if len(sched):
         vf = np.array([VE[r["id"]] for r in sched], float)
         marg = R[:, sh] - R[:, sa] + R[:, [N]] * vf + adjd + rng.normal(0, sig_raw, size=(SIMS, len(sched)))
@@ -356,33 +357,13 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None, impac
         hw = marg > 0
         for k in range(len(sched)):
             wins[:, sh[k]] += hw[:, k]; wins[:, sa[k]] += ~hw[:, k]
-            pdiff[:, sh[k]] += marg[:, k]; pdiff[:, sa[k]] -= marg[:, k]
-    pairs_k = collections.defaultdict(list)
-    for k in range(len(sched)):
-        pairs_k[(sh[k], sa[k])].append(k)
+            both = usual(sched[k]["home"]) + usual(sched[k]["away"]) - lgtot
+            hp, ap = (both + marg[:, k]) / 2, (both - marg[:, k]) / 2
+            pfor[:, sh[k]] += hp; pagn[:, sh[k]] += ap; pfor[:, sa[k]] += ap; pagn[:, sa[k]] += hp
+    # each run's ladder: wins, then points percentage
+    order = np.lexsort((-pfor / np.maximum(pagn, 1), -wins), axis=1)
     pos = np.zeros((SIMS, N), int)
-    for s in range(SIMS):
-        w = wins[s]
-        order = sorted(range(N), key=lambda i: -w[i])
-        out, k0 = [], 0
-        while k0 < N:
-            grp = [i for i in order if w[i] == w[order[k0]]]
-            if len(grp) > 1:
-                def tie(i):
-                    hw_, hd = 0, 0.0
-                    for j in grp:
-                        if j == i:
-                            continue
-                        hw_ += known[(i, j)][0]; hd += known[(i, j)][1]
-                        for k in pairs_k.get((i, j), ()):
-                            hw_ += marg[s, k] > 0; hd += marg[s, k]
-                        for k in pairs_k.get((j, i), ()):
-                            hw_ += marg[s, k] < 0; hd -= marg[s, k]
-                    return (-hw_, -hd, -pdiff[s, i])
-                grp.sort(key=tie)
-            out += grp; k0 += len(grp)
-        for p, i in enumerate(out):
-            pos[s, i] = p + 1
+    np.put_along_axis(pos, order, np.arange(1, N + 1)[None, :], axis=1)
 
     # ---- summary ----
     games_per = {t: sum(1 for r in fx if t in (r["home"], r["away"])) for t in TEAMS}
@@ -410,9 +391,9 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None, impac
             "top2": r3((pos[:, i] <= 2).mean()), "top6": r3((pos[:, i] <= 6).mean()),
             "posProb": [r3(v) for v in np.bincount(pos[:, i], minlength=N + 1)[1:] / SIMS],
             "avgPos": round(float(pos[:, i].mean()), 2),
-            "rating": round(float(mu[i]), 2), "net100": round(float(100 * mu[i] / pace), 1),
-            "margin": round((PF[t] - PA[t]) / GP[t], 1) if GP[t] else None,
-            "luck": round(luck_t[t] / gp_t[t], 2) if gp_t[t] else None,
+            "rating": round(float(mu[i]), 4), "net100": rnd(100 * mu[i] / pace),
+            "margin": rnd((PF[t] - PA[t]) / GP[t]) if GP[t] else None,
+            "luck": round(luck_t[t] / gp_t[t], 4) if gp_t[t] else None,
             "shoot": {"tp": r3(sc["tpm"] / sc["tpa"]) if sc["tpa"] else None, "xtp": r3(sc["x3"] / sc["tpa"]) if sc["tpa"] else None,
                       "otp": r3(sc["otpm"] / sc["otpa"]) if sc["otpa"] else None, "oxtp": r3(sc["ox3"] / sc["otpa"]) if sc["otpa"] else None,
                       "ft": r3(sc["ftm"] / sc["fta"]) if sc["fta"] else None, "xft": r3(sc["xft"] / sc["fta"]) if sc["fta"] else None,
@@ -443,7 +424,7 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None, impac
                    "site's data counts with the NBL's own final score (its box score joins the team strengths when it arrives)",
                    "Home edge: one figure for the league (clubs' true home advantages differ by too little to measure), "
                    "and none where the game is in another club's home building: a neutral-venue round or a shared-arena derby",
-                   "Ladder ties: wins, then wins between the tied teams, then points difference in those games, then overall",
+                   "Ladder ties: points percentage (points for / points against) over the whole season, the NBL's own tie-break",
                    "Availability: each game to come adjusts both teams for who is out or back compared with the games "
                    "their strength is built on (availability.py, calibrated on 1,458 NBL games 2015-26)",
                    f"Impact ratings: {W_IMP:.0%} of each expected margin comes from the Impact ratings of the players "
@@ -493,7 +474,7 @@ def build(games, players, bios, fx, prev=None, injuries=None, roster=None, impac
         else:
             a, i = adj_of.get(r["id"]) or ({"h": (0.0, [], None), "a": (0.0, [], None)}, None)
             pr, mg = predict(M, r["home"], r["away"], a["h"][0] - a["a"][0] + (i[0] if i else 0.0), VE[r["id"]])
-            e["pHome"], e["margin"] = round(float(pr), 4), round(float(mg), 2)
+            e["pHome"], e["margin"] = round(float(pr), 4), round(float(mg), 4)
             e["avail"] = {"h": a["h"][0], "a": a["a"][0], "hp": a["h"][1], "ap": a["a"][1]}
             if i:
                 e["imp"] = {"share": W_IMP, "team": round(float(i[1]), 2), "ratings": round(float(i[2]), 2),

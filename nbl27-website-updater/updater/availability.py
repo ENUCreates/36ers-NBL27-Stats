@@ -252,7 +252,62 @@ def chance(p, row, game, k, cleared=False):
 
 def day(iso):
     d = datetime.date.fromisoformat(iso[:10])
-    return f"{d.day} {d:%b}"
+    return f"{d.day} {'Sept' if d.month == 9 else format(d, '%b')}"
+
+
+# ---------------------------------------------------------------- the reasons, in words
+BODY = set("""abdominal achilles acl adductor ankle arm back body calf chest elbow eye fibula finger foot forearm glute groin
+hamstring hand head heel hip jaw knee leg limb mcl meniscus neck nose patella pelvis quad quadriceps rib ribs shin shoulder
+thigh thumb tibia toe wrist""".split())
+WORSE = "; the model rates his replacements higher"      # his value is below zero: the team gains when he sits
+
+
+def ailment(text):
+    """The list's injury in a sentence: 'Back' -> ' with a back injury', 'Foot (Lisfranc fracture)' -> ' with a foot injury:
+    Lisfranc fracture', 'Concussion' -> ' with concussion', 'Personal Reasons' -> ' for personal reasons'."""
+    m = re.match(r"\s*([^()]*?)\s*(\(.*\))?\s*$", text or "")
+    what, more = (m.group(1), m.group(2)) if m else (text, None)
+    if not what:
+        return ""
+    low = " ".join(w if len(w) > 1 and w.isupper() else "Achilles" if w.lower() == "achilles" else w.lower() for w in what.split())
+    if low.lower().startswith("suspen"):
+        return " suspended"
+    if low.lower().split()[0] in ("personal", "family", "rest"):
+        return " for " + low
+    if low.lower().split()[-1] in BODY:
+        an = low[0] in ("AEFHILMNORSX" if low.split()[0].isupper() else "aeiouA")
+        low = f"{'an' if an else 'a'} {low} injury"
+    return f" with {low}" + (f": {more[1:-1].strip()}" if more else "")
+
+
+def listed(row, c=None):
+    """How a tip puts a player on the league's injury list: how long he's out and with what, when he's expected back and,
+    when the tip counts him as (half) back, that it does (c: the chance it gives him)."""
+    cls, ret = row.get("cls"), re.sub(r"\s*\(([^)]*)\)", r" \1", row.get("ret") or "").strip()      # 'Round 14 (Game 2)'
+    what = ailment(row.get("injury"))
+    if cls == "season":
+        return "out for the season" + what
+    if cls == "retired":
+        return "retired"
+    t = "suspended" if what == " suspended" else ("day-to-day" if cls == "dtd" else "out") + what
+    tbc = ret.upper() in ("", "TBC", "TEST")
+    if tbc:
+        t += ", to be tested" if ret.upper() == "TEST" else "" if cls == "dtd" else ", return TBC"
+    elif re.match(r"possibl[ey]\s+", ret, re.I):
+        t += ", possibly back " + re.sub(r"^\w+\s+", "", ret)
+    else:
+        t += ", expected back " + re.sub(r"^(Early|Mid|Late)\b", lambda m: m.group(1).lower(), ret)
+    return t + ("" if c is None or c < 0.5 else ", counted as 50/50" if c < 1 else ", counted as back by then" if tbc else ", counted as back")
+
+
+def games_played(gp, G, fit_gp, fit_n, before, missed, runs):
+    """'played 14 of 20 games, 14 of 16 since his first, leaving out 4 missed in a row'"""
+    if not before and not missed:
+        return f"played {gp} of {G} games this season"
+    t = f"played {gp} of {G} games, {fit_gp} of {fit_n}" + (" since his first" if before else "")
+    if missed:
+        t += ("," if before else "") + f" leaving out {missed} missed " + ("in a row" if runs == 1 else f"in {runs} runs of 3+")
+    return t
 
 
 def lineup_rating(L):
@@ -304,19 +359,16 @@ def adjust(V, injuries, sched, team_dates=None, rating=None):
                 if abs(v) >= 0.25:
                     J = p.get("joined")
                     pre = p["G"] - (p["fitN"] + p["fitOut"])          # the team's games before his first for it
-                    skip = [f"the {pre} before his first" if pre else "",
-                            "" if not p["fitOut"] else f"{p['fitOut']} missed in a row" if p["fitRuns"] == 1
-                            else f"{p['fitOut']} missed in {p['fitRuns']} runs of 3+"]
-                    skip = " and ".join(x for x in skip if x)
-                    left_out = f", {p['fitGp']} of {p['fitN']} leaving out {skip}" if skip else ""
                     why = ("no longer in the club's NBL squad" if p.get("left") else
-                           ("injury list: " + (row.get("status") or "out") + (f", {row['injury']}" if row.get("injury") else "")
-                           + (f", back {row['ret']}" if row.get("ret") and row["ret"].upper() != "TBC" else ", return TBC")) if row is not None
+                           listed(row, c) if row is not None
                         else "back: taken off the injury list on %s, after missing %d games" % (day(cc["off"]), p["missedRun"]) if cl
                         else "joined from %s, yet to play for them" % " and ".join(J["from"]) if J and not J["since"]
+                        else "joined from %s: %s their only game since" % (" and ".join(J["from"]), "played" if J["played"] else "missed") if J and J["since"] == 1
                         else "joined from %s: played %d of %d games since" % (" and ".join(J["from"]), J["played"], J["since"]) if J
                         else ("not on the injury list but hasn't played the last %d games" % p["missedRun"] if c < 1 and p["missedRun"] >= 3 else
-                              "played %d of %d games this season%s" % (p["gp"], p["G"], left_out)))
+                              games_played(p["gp"], p["G"], p["fitGp"], p["fitN"], pre, p["fitOut"], p["fitRuns"])))
+                    if p["value"] < 0:
+                        why += WORSE
                     det.append({"id": p["id"], "name": p["name"], "pts": round(v, 2), "chance": round(c, 3), "why": why})
             side[s] = (round(tot, 2), sorted(det, key=lambda z: z["pts"]), lineup_rating(line))
             k[t] += 1

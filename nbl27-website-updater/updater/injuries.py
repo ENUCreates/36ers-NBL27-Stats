@@ -21,6 +21,7 @@ import collections, datetime, json, os, re, sys, tempfile, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import official as O  # noqa: E402
+from rounding import mins, rnd  # noqa: E402
 
 SOURCE = "https://www.basketball.com.au/news/nbl-injury-report"
 SOURCE_NAME = "the league's injury list, as published by basketball.com.au"
@@ -161,7 +162,7 @@ def box(root):
             for x in L:
                 p = pl[t].setdefault(x["id"], {"name": x["name"], "dates": [], "min": 0, "pts": 0, "gp": 0})
                 if (x.get("min") or 0) > 0:
-                    p["dates"].append(d["date"]); p["min"] += x["min"]; p["pts"] += x.get("pts") or 0; p["gp"] += 1
+                    p["dates"].append(d["date"]); p["min"] += mins(x["min"]); p["pts"] += x.get("pts") or 0; p["gp"] += 1
     return {t: sorted(v) for t, v in tg.items()}, pl
 
 
@@ -195,7 +196,7 @@ def enrich(r, tg, pl):
     p = pl.get(t, {}).get(pid) if pid else None
     if p and p["gp"]:
         last = max(p["dates"])
-        out.update(gp=p["gp"], mpg=round(p["min"] / p["gp"], 1), ppg=round(p["pts"] / p["gp"], 1), lastPlayed=last,
+        out.update(gp=p["gp"], mpg=rnd(p["min"] / p["gp"]), ppg=rnd(p["pts"] / p["gp"]), lastPlayed=last,
                    missed=sum(1 for d in dates if d > last), playedLast=bool(dates) and last >= dates[-1])
         if t != r["team"]:
             out["boxTeam"] = t
@@ -246,8 +247,8 @@ def others(listed, tg, pl, root=None):
             if t in sq and AV.norm(p["name"]) not in sq[t]:
                 continue                        # left the club
             if last < dates[-1]:
-                out.append({"team": t, "name": p["name"], "id": pid, "gp": p["gp"], "mpg": round(p["min"] / p["gp"], 1),
-                            "ppg": round(p["pts"] / p["gp"], 1), "lastPlayed": last, "missed": sum(1 for d in dates if d > last),
+                out.append({"team": t, "name": p["name"], "id": pid, "gp": p["gp"], "mpg": rnd(p["min"] / p["gp"]),
+                            "ppg": rnd(p["pts"] / p["gp"]), "lastPlayed": last, "missed": sum(1 for d in dates if d > last),
                             "teamGames": len(dates)})
     return sorted(out, key=lambda r: (CLUBS.index(r["team"]) if r["team"] in CLUBS else 99, -r["mpg"]))
 

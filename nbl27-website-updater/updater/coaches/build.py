@@ -219,7 +219,7 @@ def overseas_seasons(c, overseas, rep, bad):
         m = met[r["stats"]]
         notes = list(L.get("notes") or [])
         if r.get("ff"):
-            notes.insert(0, f"Record {r['w']}-{r['l']} includes {r['ff']} result{'s' if r['ff'] > 1 else ''} awarded by forfeit (no game); "
+            notes.insert(0, f"Record {r['w']}–{r['l']} includes {r['ff']} result{'s' if r['ff'] > 1 else ''} awarded by forfeit (no game); "
                             f"the numbers are his {rs} games played")
         for g in sorted(set(short.values())):
             names = sorted(n for n, x in short.items() if x == g)

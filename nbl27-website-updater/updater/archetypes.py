@@ -26,8 +26,12 @@ CUR = "2026-27"
 
 
 def counts(root, off, pairs):
-    """{player key: shot counts} for NBL27 from the NBL's play-by-play, players keyed as impact.py keys them"""
+    """{player key: shot counts} for NBL27 from the NBL's play-by-play of the games in this site's data (a game that has
+    just finished joins with its box score), players keyed as impact.py keys them"""
+    import official as O
     players = json.load(open(os.path.join(root, "data", "players.json")))
+    index = O.nbl27_index(off)
+    ours = {index.get((g["date"], frozenset((g["home"]["team"], g["away"]["team"])))) for g in json.load(open(os.path.join(root, "data", "games.json")))}
     espn_of = {v["pid"]: k for k, v in pairs.items() if v.get("pid")}
     key_of = {e: AB.nkey(v.get("name")) for e, v in pairs.items() if v.get("name")}
     for d in players:
@@ -36,9 +40,9 @@ def counts(root, off, pairs):
                 key_of.setdefault(x["id"], AB.nkey(x["name"]))
     C = collections.defaultdict(collections.Counter)
     games = 0
-    for m in (off.get("pbp") or {}).values():
+    for mid, m in (off.get("pbp") or {}).items():
         plays = m.get("plays") or []
-        if not plays:
+        if not plays or mid not in ours:
             continue
         games += 1
         nm = {p["pid"]: p["name"] for p in m.get("players") or []}

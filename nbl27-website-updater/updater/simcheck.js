@@ -5,10 +5,11 @@
 //
 // The engine is read out of the published page (index.html, between /*SIM-ENGINE-START*/ and /*SIM-ENGINE-END*/),
 // so what is checked is what is published. Its tuning constants (PACE_T, BLK_Z, AST_K, REB_K, FTA_K, FG_K, FG3_K,
-// USE_EFF, USE_TOV and the home edge) were set from these three checks:
+// USE_EFF, USE_TOV, LEAD, PTS_PER_EDGE and the last-minute tables) were set from these three checks:
 //   1. the season: every game played, re-played with the players who played it and its real starters, against the
 //      real team-game averages (possessions, points, shooting, free throws, rebounds, assists, steals, blocks,
-//      turnovers, fouls), each player's minutes and points a game, and the home edge (the tip model's, from ladder.json)
+//      turnovers, fouls), each player's minutes and points a game, the home edge (the tip model's, from ladder.json),
+//      and how close the games finish, against every NBL season since 2015-16
 //   2. the games to come: win chances and margins (each side's usual rotation, the injury list) against the tips
 //   3. sitting each team's three biggest-minute players: the change in margin against what the tip model's
 //      availability adjustment says each is worth (availability.py, fitted on 1,458 NBL games)
@@ -21,7 +22,8 @@ if (a < 0 || b < 0) { console.error("simcheck: the engine isn't in index.html");
 const SIM = new Function(page.slice(a, b) + ";return SIM;")();
 const SINCE = (page.match(/const SEASON_START="([0-9-]+)"/) || [])[1] || "";
 const meta = J("meta.json"), P = J("players.json").filter(d => d.date >= SINCE), inj = J("injuries.json").players;
-const M = SIM.model({ players: P, pshots: J("pshots.json"), lineups: J("lineups.json"), since: SINCE, basket: meta.pshots_status?.basket });
+const tall = Object.fromEntries(J("bios.json").map(b => [b.id, b.heightCm || 0]));
+const M = SIM.model({ players: P, pshots: J("pshots.json"), lineups: J("lineups.json"), since: SINCE, basket: meta.pshots_status?.basket, tall });
 M.homePts = J("ladder.json").status.homeEdge;          // as the page does: home court = the tip model's home edge
 const K = ["pts", "fga", "fgm", "tpa", "tpm", "fta", "ftm", "oreb", "dreb", "ast", "stl", "blk", "tov", "pf"];
 const corr = (x, y) => { const mx = x.reduce((s, v) => s + v, 0) / x.length, my = y.reduce((s, v) => s + v, 0) / y.length; let a = 0, b = 0, c = 0; x.forEach((v, i) => { a += (v - mx) * (y[i] - my); b += (v - mx) ** 2; c += (y[i] - my) ** 2 }); return a / Math.sqrt(b * c) };
@@ -29,7 +31,7 @@ const corr = (x, y) => { const mx = x.reduce((s, v) => s + v, 0) / x.length, my 
 // 1. the season
 {
   const real = Object.fromEntries(K.map(k => [k, 0])), sim = Object.fromEntries(K.map(k => [k, 0]));
-  let rg = 0, sg = 0, rp = 0, sp = 0, hm = 0, hn = 0, rm = 0, h0 = 0;const pr = {};
+  let rg = 0, sg = 0, rp = 0, sp = 0, hm = 0, hn = 0, rm = 0, h0 = 0, ot = 0;const pr = {}, band = new Array(10).fill(0);
   for (const d of P) {
     const [H, A] = [d.home, d.away];if (!d.teams[H] || !d.teams[A]) continue;
     const pl = [H, A].map(t => { const rows = d.teams[t].filter(r => r.min > 0), ids = new Set(rows.map(r => r.id));
@@ -39,7 +41,7 @@ const corr = (x, y) => { const mx = x.reduce((s, v) => s + v, 0) / x.length, my 
       K.forEach(k => real[k] += s[k]);rp += s.fga - s.oreb + s.tov + 0.44 * s.fta }
     rm += d.teams[H].reduce((a, r) => a + r.pts, 0) - d.teams[A].reduce((a, r) => a + r.pts, 0);
     for (let i = 0; i < N; i++) {
-      const g = SIM.game(M, H, A, pl, 1000 + i * 7919 + rg, { log: false });hm += g.score[0] - g.score[1];hn++;
+      const g = SIM.game(M, H, A, pl, 1000 + i * 7919 + rg, { log: false });hm += g.score[0] - g.score[1];hn++;ot += g.ot > 0;band[Math.min(9, Math.floor((Math.abs(g.score[0] - g.score[1]) - 1) / 3))]++;
       const g0 = SIM.game(M, H, A, pl, 1000 + i * 7919 + rg, { log: false, homeEdge: 0 });h0 += g0.score[0] - g0.score[1];
       g.box.forEach((bx, ti) => { sg++;const s = Object.fromEntries(K.map(k => [k, 0])), t = ti ? A : H;
         for (const r of bx) { K.forEach(k => s[k] += r[k]);const q = pr[t + "|" + r.id];if (q) { q.sm += r.min / N;q.sp += r.pts / N } }
@@ -50,6 +52,9 @@ const corr = (x, y) => { const mx = x.reduce((s, v) => s + v, 0) / x.length, my 
   for (const k of K) console.log(`   ${k.padEnd(5)} ${(real[k] / rg).toFixed(1).padStart(6)} / ${(sim[k] / sg).toFixed(1)}`);
   console.log(`   FG% ${(real.fgm / real.fga).toFixed(3)} / ${(sim.fgm / sim.fga).toFixed(3)}, 3P% ${(real.tpm / real.tpa).toFixed(3)} / ${(sim.tpm / sim.tpa).toFixed(3)}, FT% ${(real.ftm / real.fta).toFixed(3)} / ${(sim.ftm / sim.fta).toFixed(3)}`);
   console.log(`   home margin: simulated ${(hm / hn).toFixed(2)}, of which the home edge ${((hm - h0) / hn).toFixed(2)} (tip model ${J("ladder.json").status.homeEdge}); real ${(rm / P.length).toFixed(2)}`);
+  // final margins in bands of three (the last is 28 or more) and overtime, in 1,659 NBL games from 2015-16 to 2026-27
+  const REAL = [15.5, 17.0, 17.7, 14.3, 8.7, 7.5, 4.8, 4.9, 3.3, 6.3];
+  console.log(`   games decided by 1-3, 4-6 ... points, % real / simulated: ${band.map((n, i) => `${REAL[i]}/${(100 * n / hn).toFixed(1)}`).join("  ")}; overtime 5.0 / ${(100 * ot / hn).toFixed(1)}`);
   const ps = Object.values(pr).filter(p => p.g >= 3);
   console.log(`   ${ps.length} players with 3+ games: minutes a game off by ${(ps.reduce((s, p) => s + Math.abs(p.sm - p.rm) / p.g, 0) / ps.length).toFixed(2)} on average, points by ${(ps.reduce((s, p) => s + Math.abs(p.sp - p.rp) / p.g, 0) / ps.length).toFixed(2)}`);
 }

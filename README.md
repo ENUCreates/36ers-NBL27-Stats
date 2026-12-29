@@ -7,10 +7,12 @@ Team, player, shot-zone, lineup, rotation and player-card data for the NBL27 reg
 - `nbl27-website-updater/updater/` — the scripts that build `data/` (`rebuild.py` runs everything).
 
 Sources
-- ESPN box scores and play-by-play (site.api.espn.com) for every game: team and player stats, shots, lineups, rotations.
-- The NBL's official box scores (the league's own API, prod.rosetta.nbl.com.au) — every game is checked against them; a few
-  counting stats where ESPN differs (assists, rebounds, steals, blocks, turnovers, team rebound splits) are set to the
-  official figure, and player names use the official spelling. Points, shooting, minutes and +/- already match exactly.
+- ESPN box scores (site.api.espn.com) for every game: team and player stats. Its play-by-play is the fallback for a game where
+  the NBL's doesn't add up.
+- The NBL's own API (prod.rosetta.nbl.com.au): the official box scores, which every game is checked against (counting stats
+  where ESPN differs are set to the official figure, and player names use the official spelling); the play-by-play behind the
+  lineups, shots, rotations, clutch, assists and possession timing; the fixture and the squads.
+- The league's injury list, as basketball.com.au publishes it.
 - Player cards: official NBL27 roster profiles and headshots (NBL API), earlier NBL regular seasons from 2015-16 averaged
   from the league's official game lines (republished by the nblR project, github.com/JaseZiv/nblr_data), NBA and US college
   seasons, birthplace and college from ESPN.

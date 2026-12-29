@@ -10,9 +10,9 @@ Every sentence is worked out from this site's own data, nothing is written by ha
   shots.json                 points in the paint
   ladder.json                the tip (chance and expected margin) and the result
   games.json 'periods'       quarter scores: the NBL's own team stats by period (nbl_periods.py)
-  ESPN's game summary        the running score (site.api.espn.com, the box scores' source; read from NBL_ESPN_CACHE
-                             when the daily update has it, else downloaded once); its quarter scores only for a game
-                             without the NBL's
+  the NBL's play-by-play     the running score (this run's official data, in NBL_OFFICIAL_CACHE)
+  ESPN's game summary        the running score, and the quarter scores, only for a game without the NBL's (site.api.espn.com;
+                             read from NBL_ESPN_CACHE when the daily update has it, else downloaded once)
 
 A recap has the quarter scores and four groups of facts:
   tip    the tip against the result, and why it was right or wrong: the result is replayed with both teams making
@@ -28,16 +28,18 @@ A recap has the quarter scores and four groups of facts:
 A game is recapped once, the first morning after it (like its tip, a recap is then left as it is, so "season high"
 always means up to that game). --all writes every game again; so does a change of VERSION. Comparisons with a team's
 or player's own numbers need 3 earlier games; before that those facts are left out. The running-score facts are used
-only when ESPN's play-by-play adds up to the final score and to every quarter score; otherwise they are left out.
+only when the play-by-play adds up to the final score and to every quarter score; otherwise they are left out.
 """
 import collections, datetime, json, os, re, sys, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ladder as L  # noqa: E402
-from matchups import SHORT, load, ordn  # noqa: E402
+from matchups import SHORT, load, ordn, poss  # noqa: E402
+from rounding import fixed, rnd  # noqa: E402
 
-VERSION = 2        # 2: quarter scores from the NBL's own team stats by period (ESPN's had a game wrong)
+VERSION = 3        # 2: quarter scores from the NBL's own team stats by period (ESPN's had a game wrong); 3: the running score from the
+#                    NBL's own play-by-play (ESPN's leaves some baskets out), and wording
 API = "https://site.api.espn.com/apis/site/v2/sports/basketball/nbl/summary?event={}"
 MIN_GAMES = 3
 QN = {1: "first", 2: "second", 3: "third", 4: "fourth"}
@@ -56,12 +58,17 @@ def summary(eid):
 
 
 def pc(m, a):
-    return f"{100 * m / a:.0f}%" if a else "–"
+    return f"{fixed(100 * m / a, 0)}%" if a else "–"
 
 
 def num(x):
     """a points figure as words use it: 'about 12'"""
-    return f"{abs(x):.0f}"
+    return fixed(abs(x), 0)
+
+
+def pts(x):
+    """'12 points', '1 point'"""
+    return f"{num(x)} point{'' if num(x) == '1' else 's'}"
 
 
 def clock_secs(s):
@@ -88,7 +95,54 @@ def when(g):
     return f"{part} {name}"
 
 
-# ---------------------------------------------------------------- the running score (ESPN play-by-play)
+# ---------------------------------------------------------------- the running score
+def checked(tl, line, hs, as_):
+    """the timeline [(game sec, home, away)] if it comes to the final score and to every quarter score, else None"""
+    if not line or not tl or tl[-1][1:] != (hs, as_):
+        return None
+    for q in range(len(line["h"])):
+        end = poff(q + 1) + plen(q + 1)
+        last = [x for x in tl if x[0] <= end + 1e-6][-1]
+        if last[1:] != (sum(line["h"][:q + 1]), sum(line["a"][:q + 1])):
+            return None
+    return tl
+
+
+def nbl_plays(games):
+    """{game id: the NBL's play-by-play of the game} from this run's official data; {} where it isn't there to read"""
+    cache = os.environ.get("NBL_OFFICIAL_CACHE")
+    if not cache or not os.path.isdir(cache):
+        return {}
+    try:
+        import official as O
+        off = O.load(cache)
+        idx = O.nbl27_index(off)
+        got = {g["id"]: (off.get("pbp") or {}).get(idx.get((g["date"], frozenset((g["home"]["team"], g["away"]["team"]))))) for g in games}
+        return {k: m for k, m in got.items() if m and m.get("plays")}
+    except Exception as ex:
+        print("recaps: the NBL's play-by-play couldn't be read, ESPN's used:", repr(ex)[:200])
+        return {}
+
+
+def nbl_timeline(m, H, A):
+    """the running score of a game from the NBL's play-by-play: every basket and free throw the official box score counts"""
+    import nbl_lineups as NL
+    import nbl_shots as NS
+    plays = NS.plays_of(m)
+    keep = set(NS.clean({**m, "plays": plays})[0])
+    ev = []
+    for i, a in enumerate(plays):
+        t = (a.get("type") or "").lower()
+        if a.get("ok") and a.get("team") in (H, A) and (t == "freethrow" or (t in ("2pt", "3pt") and i in keep)):
+            per = NL.per_no(a)
+            ev.append((poff(per) + plen(per) - NL.csec(a["clock"]), i, a["team"] == H, 1 if t == "freethrow" else int(t[0])))
+    tl, h, a_ = [(0, 0, 0)], 0, 0
+    for t, _, home, n in sorted(ev):
+        h, a_ = (h + n, a_) if home else (h, a_ + n)
+        tl.append((t, h, a_))
+    return tl
+
+
 def flow(j, hs, as_, official=None):
     """-> (line {h: [..], a: [..]} or None, timeline [(game sec, home, away)] or None). official: the quarter scores
     from the NBL's own team stats by period (games.json 'periods'); they're used when there, ESPN's otherwise (ESPN's
@@ -124,15 +178,7 @@ def flow(j, hs, as_, official=None):
             tl.pop()
         if (h, a) != (tl[-1][1], tl[-1][2]):
             tl.append((t, h, a))
-    cur = (tl[-1][1], tl[-1][2])
-    if cur != (hs, as_) or not line:
-        return line, None
-    for q in range(len(line["h"])):               # every quarter score must come out too
-        end = poff(q + 1) + plen(q + 1)
-        last = [x for x in tl if x[0] <= end + 1e-6][-1]
-        if (last[1], last[2]) != (sum(line["h"][:q + 1]), sum(line["a"][:q + 1])):
-            return line, None
-    return line, tl
+    return line, checked(tl, line, hs, as_)
 
 
 def flow_facts(tl, line, H, A, hs, as_, total):
@@ -150,7 +196,7 @@ def flow_facts(tl, line, H, A, hs, as_, total):
         w, l = (line["h"][q], line["a"][q]) if sgn > 0 else (line["a"][q], line["h"][q])
         rest = abs(hs - as_) - best[0]
         tail = (f"the other three quarters were level" if rest == 0 else
-                f"{SHORT[Lo]} won the rest of the game by {-rest}" if rest < 0 else f"the rest of the game went {SHORT[W]}'s way by {rest}")
+                f"{SHORT[Lo]} won the rest of the game by {-rest}" if rest < 0 else f"they won the rest of the game by {rest}")
         out.append((8, f"{SHORT[W]} won the {QN[q + 1]} quarter {w}–{l}; {tail}."))
     if not tl:
         return out
@@ -201,16 +247,17 @@ def flow_facts(tl, line, H, A, hs, as_, total):
         t = H if run["s"] > 0 else A
         mins = (run["t1"] - run["t0"]) / 60
         out.append((4 + run["n"] / 10, f"{SHORT[t]} scored {run['n']} in a row {when((run['t0'] + run['t1']) / 2)}"
-                    + (f", in {mins:.1f} minutes." if mins >= 0.5 else ".")))
+                    + (f", in {fixed(mins)} minutes." if mins >= 0.5 else ".")))
     if changes >= 8:
         out.append((6, f"{changes} lead changes and {ties} ties."))
     elif changes == 0 and ll[0] > 0:
         pass
     share = front[sgn] / total if total else 0
     if 0 < share <= 0.35:
-        out.append((6, f"{SHORT[W]} were in front for only {front[sgn] / 60:.0f} of the {total / 60:.0f} minutes."))
+        out.append((6, f"{SHORT[W]} were in front for only {fixed(front[sgn] / 60, 0)} of the {fixed(total / 60, 0)} minutes."))
     elif share >= 0.85 and ll[0] > 0:
-        out.append((3, f"{SHORT[W]} were in front for {front[sgn] / 60:.0f} of the {total / 60:.0f} minutes."))
+        fm = rnd(front[sgn] / 60, 0)
+        out.append((3, f"{SHORT[W]} were in front for {'all but a minute of the game' if total / 60 - fm < 1.5 else f'{fm:.0f} of the {total / 60:.0f} minutes'}."))
     # the last lead change
     last = None
     side_now = 0
@@ -268,7 +315,7 @@ def players_before(players, date):
 
 
 # ---------------------------------------------------------------- one game
-def recap(x, g, pd, ev, sh, games, players, mp):
+def recap(x, g, pd, ev, sh, games, players, mp, pbp=None):
     H, A, hs, as_ = x["home"], x["away"], x["hs"], x["as"]
     W, Lo = (H, A) if hs > as_ else (A, H)
     box = {H: g["home"], A: g["away"]}
@@ -299,23 +346,23 @@ def recap(x, g, pd, ev, sh, games, players, mp):
         over[t] = {"tp": d3, "ft": dft, "two": d2}
         if abs(d3) >= 6:
             add("won", abs(d3), f"{S(t)} made {b['tpm']} of {b['tpa']} threes ({pc(b['tpm'], b['tpa'])}); their season mark coming in was "
-                f"{100 * u['tp']:.1f}%. That is about {num(d3)} points {'more' if d3 > 0 else 'fewer'} than usual from the same shots.")
+                f"{fixed(100 * u['tp'])}%. That is about {pts(d3)} {'more' if d3 > 0 else 'fewer'} than usual from the same shots.")
         if abs(d2) >= 8:
             add("won", abs(d2) * 0.8, f"{S(t)} made {b['fgm'] - b['tpm']} of {b['fga'] - b['tpa']} twos ({pc(b['fgm'] - b['tpm'], b['fga'] - b['tpa'])}) "
-                f"against a season mark of {100 * u['two']:.1f}%: about {num(d2)} points {'more' if d2 > 0 else 'fewer'} than usual.")
+                f"against a season mark of {fixed(100 * u['two'])}%: about {pts(d2)} {'more' if d2 > 0 else 'fewer'} than usual.")
         if abs(dft) >= 5:
-            add("won", abs(dft), f"{S(t)} made {b['ftm']} of {b['fta']} free throws ({pc(b['ftm'], b['fta'])}; season {100 * u['ft']:.1f}%): "
-                f"about {num(dft)} points {'more' if dft > 0 else 'fewer'} than usual at the line.")
+            add("won", abs(dft), f"{S(t)} made {b['ftm']} of {b['fta']} free throws ({pc(b['ftm'], b['fta'])}; season {fixed(100 * u['ft'])}%): "
+                f"about {pts(dft)} {'more' if dft > 0 else 'fewer'} than usual at the line.")
         dt = b["tov"] - u["tov"]
         if abs(dt) >= 5:
-            add("won", abs(dt) * 1.1, f"{S(t)} turned it over {b['tov']} times, {num(dt)} {'more' if dt > 0 else 'fewer'} than their average ({u['tov']:.1f}).")
+            add("won", abs(dt) * 1.1, f"{S(t)} turned it over {b['tov']} times, {num(dt)} {'more' if dt > 0 else 'fewer'} than their average ({fixed(u['tov'])}).")
         dp = b["pts"] - u["pts"]
         if b["pts"] > max(v["pts"] for v in HI.values()) and len(HI) >= 6:
-            add("won", 9, f"{S(t)}'s {b['pts']} is the most any team has scored in a game this season.")
+            add("won", 9, f"{poss(S(t))} {b['pts']} is the most any team has scored in a game this season.")
         elif b["pts"] > HI[t]["pts"] and u["gp"] >= 5:
-            add("won", 6, f"{S(t)}'s {b['pts']} is their season high ({dp:+.0f} on their average).".replace("+", "+").replace("-", "−"))
+            add("won", 6, f"{poss(S(t))} {b['pts']} is their season high ({'+' if dp >= 0 else '−'}{num(dp)} on their average).")
         elif dp <= -15:
-            add("won", 6, f"{S(t)} were held to {b['pts']}, {num(dp)} under their average ({u['pts']:.1f}).")
+            add("won", 6, f"{S(t)} were held to {b['pts']}, {num(dp)} under their average ({fixed(u['pts'])}).")
     bw, bl = box[W], box[Lo]
     if abs(bw["tov"] - bl["tov"]) >= 6:
         lo_, hi_ = (W, Lo) if bw["tov"] < bl["tov"] else (Lo, W)
@@ -329,7 +376,7 @@ def recap(x, g, pd, ev, sh, games, players, mp):
         add("won", w, f"Offensive rebounds: {S(t1)} {box[t1]['oreb']}, {S(t2)} {box[t2]['oreb']}{sc}.")
     if abs(bw["fta"] - bl["fta"]) >= 10:
         t1, t2 = (W, Lo) if bw["fta"] > bl["fta"] else (Lo, W)
-        add("won", abs(box[t1]["ftm"] - box[t2]["ftm"]), f"{S(t1)} shot {box[t1]['fta']} free throws to {S(t2)}'s {box[t2]['fta']} "
+        add("won", abs(box[t1]["ftm"] - box[t2]["ftm"]), f"{S(t1)} shot {box[t1]['fta']} free throws to {poss(S(t2))} {box[t2]['fta']} "
             f"(made {box[t1]['ftm']} to {box[t2]['ftm']}; fouls {box[t2]['pf']} to {box[t1]['pf']}).")
     if ok_ev and abs(evt[W]["trans"][1] - evt[Lo]["trans"][1]) >= 8:
         t1, t2 = (W, Lo) if evt[W]["trans"][1] > evt[Lo]["trans"][1] else (Lo, W)
@@ -357,10 +404,10 @@ def recap(x, g, pd, ev, sh, games, players, mp):
         right = (res > 0) == (p >= 0.5)
         swing = abs(res - m)
         bt = "The back-tested tip" if tip.get("src") == "backtest" else "The tip"
-        s = (f"{bt} was {S(fav)} ({100 * pf:.0f}%, by {abs(m):.0f}). {S(W)} won by {abs(res)}"
-             + (f": {'right' if right else 'wrong'}, and {swing:.0f} points away from the expected margin." if swing >= 1 else ": right, and on the expected margin."))
+        s = (f"{bt} was {S(fav)} ({fixed(100 * pf, 0)}%, by {max(1, int(num(m)))}). {S(W)} won by {abs(res)}"
+             + (f": {'right' if right else 'wrong'}, and {pts(swing)} away from the expected margin." if swing >= 1 else ": right, and on the expected margin."))
         if not right:
-            s += f" The model gave {S(W)} a {100 * (1 - pf):.0f}% chance."
+            s += f" The model gave {S(W)} a {fixed(100 * (1 - pf), 0)}% chance."
         add("tip", 100, s)
         # the same game with both teams making their usual share of the threes and free throws they took
         if H in over and A in over:
@@ -368,26 +415,27 @@ def recap(x, g, pd, ev, sh, games, players, mp):
             adj = res - luck
             lw = luck if res > 0 else -luck                                              # how much it helped the winner
             aw = adj if res > 0 else -adj                                                # winner's margin without it
-            sh_line = lambda t: (f"{S(t)} {box[t]['tpm']} of {box[t]['tpa']} threes ({pc(box[t]['tpm'], box[t]['tpa'])}; season {100 * usual[t]['tp']:.0f}%) and "
-                                 f"{box[t]['ftm']} of {box[t]['fta']} free throws ({pc(box[t]['ftm'], box[t]['fta'])}; season {100 * usual[t]['ft']:.0f}%)")
+            sh_line = lambda t: (f"{S(t)} {box[t]['tpm']} of {box[t]['tpa']} threes ({pc(box[t]['tpm'], box[t]['tpa'])}; season {fixed(100 * usual[t]['tp'], 0)}%) and "
+                                 f"{box[t]['ftm']} of {box[t]['fta']} free throws ({pc(box[t]['ftm'], box[t]['fta'])}; season {fixed(100 * usual[t]['ft'], 0)}%)")
             if abs(lw) >= 5 and all(usual[t]["tp"] is not None and usual[t]["ft"] is not None for t in (H, A)):
                 add("tip", 85 if abs(lw) >= 5 else 0, f"{sh_line(W)}; {sh_line(Lo)}.")
             if abs(lw) >= 5:
                 if aw < -0.5:
                     add("tip", 90, f"Shooting on the night decided it: with both teams making their usual share of the threes and free throws "
-                        f"they took, {S(Lo)} win by about {num(aw)}. " + ("That is where the tip went wrong." if not right else
-                        f"The tip was right, but {S(W)} needed the hot hand."))
+                        f"they took, {S(Lo)} would have won by about {num(aw)}. " + ("That is where the tip went wrong." if not right else
+                        f"The tip was right, but {S(W)} needed the better shooting night."))
                 elif lw > 0:
-                    add("tip", 80, f"Shooting on the night was worth about {num(lw)} points to {S(W)}; at both teams' usual percentages on the same "
-                        f"threes and free throws they still win, by about {num(aw)}." + ("" if right else f" The tip missed on more than shooting: see the numbers that mattered."))
+                    add("tip", 80, f"Shooting on the night was worth about {pts(lw)} to {S(W)}; at both teams' usual percentages on the same "
+                        f"threes and free throws " + (f"they would still have won, by about {num(aw)}." if aw >= 0.5 else "it would have been about level.")
+                        + ("" if right or aw < 0.5 else " The tip missed on more than shooting: see the numbers that mattered."))
                 else:
                     add("tip", 80, f"{S(W)} won despite the shooting: at both teams' usual percentages on the same threes and free throws "
-                        f"the margin is about {num(aw)}, not {abs(res)}.")
+                        f"the margin would have been about {num(aw)}, not {abs(res)}.")
             elif not right:
-                add("tip", 80, f"Shooting luck doesn't explain it (worth about {num(lw)} points to {S(W if lw >= 0 else Lo)}): "
+                add("tip", 80, f"Shooting luck doesn't explain it ({'worth next to nothing' if abs(lw) < 0.5 else f'worth about {pts(lw)} to {S(W if lw >= 0 else Lo)}'}): "
                     f"{S(W)} were the better team on the day. See where the game was won.")
             elif swing >= 12:
-                add("tip", 70, f"Shooting on the night doesn't account for the size of it (about {num(lw)} points to {S(W if lw >= 0 else Lo)}): see the numbers that mattered.")
+                add("tip", 70, f"Shooting on the night doesn't account for the size of it ({'worth next to nothing' if abs(lw) < 0.5 else f'about {pts(lw)} to {S(W if lw >= 0 else Lo)}'}): see the numbers that mattered.")
 
     # ---- performances
     if all(t in rows for t in (H, A)):
@@ -408,18 +456,18 @@ def recap(x, g, pd, ev, sh, games, players, mp):
                     add("perf", 30 + r["pts"] / 5, f"{r['name']} ({S(t)}) scored {r['pts']}, the most by anyone in a game this season ({shoot})."); said = True
                 elif has and r["pts"] >= 20 and r["pts"] - avg["pts"] >= 10:
                     hi_ = " and a season high" if r["pts"] > b["max"]["pts"] and b["gp"] >= 5 else ""
-                    add("perf", r["pts"] - avg["pts"] + 8, f"{r['name']} ({S(t)}) scored {r['pts']} on {shoot}: {r['pts'] - avg['pts']:.0f} above his average ({avg['pts']:.1f}){hi_}."); said = True
+                    add("perf", r["pts"] - avg["pts"] + 8, f"{r['name']} ({S(t)}) scored {r['pts']} on {shoot}: {num(r['pts'] - avg['pts'])} above his average ({fixed(avg['pts'])}){hi_}."); said = True
                 elif r["pts"] >= 30:
                     add("perf", 12 + r["pts"] / 5, f"{r['name']} ({S(t)}) scored {r['pts']} on {shoot}."); said = True
                 elif has and avg["pts"] >= 14 and avg["pts"] - r["pts"] >= 10 and r["min"] >= 15:
-                    add("perf", avg["pts"] - r["pts"] + 6, f"{r['name']} ({S(t)}) was held to {r['pts']} on {shoot} in {r['min']:.0f} minutes; he averages {avg['pts']:.1f}."); said = True
+                    add("perf", avg["pts"] - r["pts"] + 6, f"{r['name']} ({S(t)}) was held to {r['pts']} on {shoot} in {fixed(r['min'], 0)} minutes; he averages {fixed(avg['pts'])}."); said = True
                 extra = []
                 if r.get("tpm", 0) >= 6 and not said:
                     extra.append((r["tpm"] * 2, f"hit {r['tpm']} of {r['tpa']} threes"))
                 if reb >= 15 or (has and reb >= 10 and reb - avg["reb"] >= 7):
-                    extra.append((reb, f"had {reb} rebounds" + (f" (averages {avg['reb']:.1f})" if has else "")))
+                    extra.append((reb, f"had {reb} rebounds" + (f" (averages {fixed(avg['reb'])})" if has else "")))
                 if r.get("ast", 0) >= 11 or (has and r.get("ast", 0) >= 8 and r["ast"] - avg["ast"] >= 5):
-                    extra.append((r["ast"] * 1.5, f"had {r['ast']} assists" + (f" (averages {avg['ast']:.1f})" if has else "")))
+                    extra.append((r["ast"] * 1.5, f"had {r['ast']} assists" + (f" (averages {fixed(avg['ast'])})" if has else "")))
                 if r.get("stl", 0) >= 5:
                     extra.append((r["stl"] * 3, f"had {r['stl']} steals"))
                 if r.get("blk", 0) >= 4:
@@ -433,9 +481,9 @@ def recap(x, g, pd, ev, sh, games, players, mp):
                 top = max(pm, key=lambda r: r["pm"]) if tm > 0 else min(pm, key=lambda r: r["pm"])
                 against = max(pm, key=lambda r: r["pm"]) if tm < 0 else min(pm, key=lambda r: r["pm"])
                 if abs(top["pm"]) >= 20 and abs(top["pm"] - tm) >= 8:
-                    add("pm", abs(top["pm"]) / 2.5, f"{S(t)} were {top['pm']:+d} in {top['name']}'s {top['min']:.0f} minutes and {tm - top['pm']:+d} in the rest.".replace("-", "−"))
+                    add("pm", abs(top["pm"]) / 2.5, f"{S(t)} were {top['pm']:+d} in {poss(top['name'])} {fixed(top['min'], 0)} minutes and {tm - top['pm']:+d} in the rest.".replace(" -", " −"))
                 if against["pm"] * tm < 0 and abs(against["pm"] - tm) >= 18:
-                    add("pm", abs(against["pm"] - tm) / 3, f"{S(t)} {'won' if tm > 0 else 'lost'} by {abs(tm)} but were {against['pm']:+d} with {against['name']} on the floor ({against['min']:.0f} minutes).".replace("-", "−"))
+                    add("pm", abs(against["pm"] - tm) / 3, f"{S(t)} {'won' if tm > 0 else 'lost'} by {abs(tm)} but were {against['pm']:+d} with {against['name']} on the floor ({fixed(against['min'], 0)} minutes).".replace(" -", " −"))
             # regulars who did not play
             n = len(TG.get(t, []))
             if n >= MIN_GAMES:
@@ -444,24 +492,27 @@ def recap(x, g, pd, ev, sh, games, players, mp):
                     if b["team"] != t or pid in played or b["gp"] < MIN_GAMES:
                         continue
                     if b["tot"]["min"] / b["gp"] >= 15 and b["gp"] >= 0.6 * n and last3 & set(b["games"]):
-                        add("perf", 10 + b["tot"]["pts"] / b["gp"], f"{b['name']} ({S(t)}; {b['tot']['pts'] / b['gp']:.1f} points and {b['tot']['min'] / b['gp']:.0f} minutes a game) did not play.")
+                        add("perf", 10 + b["tot"]["pts"] / b["gp"], f"{b['name']} ({S(t)}; {fixed(b['tot']['pts'] / b['gp'])} points and {fixed(b['tot']['min'] / b['gp'], 0)} minutes a game) did not play.")
 
     # ---- how it unfolded
     line = tl = None
     Pq = g.get("periods")
     official = {"h": [r[0] for r in Pq["home"]], "a": [r[0] for r in Pq["away"]]} if Pq else None
-    try:
-        line, tl = flow(summary(g["id"].replace("espn-", "")), hs, as_, official)
-    except Exception as ex:
-        print("recaps: no ESPN summary for", g["id"], repr(ex))
-        line, tl = flow(None, hs, as_, official)
+    line, tl = flow(None, hs, as_, official)
+    if line and pbp:
+        tl = checked(nbl_timeline(pbp, H, A), line, hs, as_)
+    if not tl:
+        try:
+            line, tl = flow(summary(g["id"].replace("espn-", "")), hs, as_, official)
+        except Exception as ex:
+            print("recaps: no ESPN summary for", g["id"], repr(ex))
     if line:
         total = 2400 + 300 * max(0, len(line["h"]) - 4)
         for w, t in flow_facts(tl, line, H, A, hs, as_, total):
             add("flow", w, t)
     if ok_ev and evt[H]["clutch"]["sec"] >= 60:
         ch, ca = evt[H]["clutch"]["f"].get("pts", 0), evt[A]["clutch"]["f"].get("pts", 0)
-        add("flow", 7, f"In the clutch (last five minutes or overtime, margin five or fewer; {evt[H]['clutch']['sec'] / 60:.1f} minutes of it): "
+        add("flow", 7, f"In the clutch (last five minutes or overtime, margin five or fewer; {fixed(evt[H]['clutch']['sec'] / 60)} minutes of it): "
             f"{S(H)} {ch}, {S(A)} {ca}.")
     elif abs(hs - as_) <= 5:
         add("flow", 5, f"Decided by {abs(hs - as_)}.")
@@ -489,6 +540,7 @@ def build(root, every=False):
     shots = {s["espnId"]: s for s in load(root, "shots", [])}
     pdoc = {p["espnId"]: p for p in players}
     n = collections.Counter()
+    pbp = None                                     # the NBL's play-by-play, read once and only if there's a recap to write
     for x in lad["games"]:
         m = mp["games"].get(x["id"])
         if x.get("hs") is None or m is None:
@@ -506,7 +558,9 @@ def build(root, every=False):
             n["score differs from the fixture"] += 1
             continue
         eid = g["id"].replace("espn-", "")
-        m["recap"] = recap(x, g, pdoc.get(eid), events.get(eid), shots.get(eid), games, players, mp)
+        if pbp is None:
+            pbp = nbl_plays(games)
+        m["recap"] = recap(x, g, pdoc.get(eid), events.get(eid), shots.get(eid), games, players, mp, pbp.get(g["id"]))
         n["written"] += 1
     return mp, n
 

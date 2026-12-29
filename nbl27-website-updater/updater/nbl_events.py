@@ -14,7 +14,9 @@ The rules are events.py's, unchanged:
   - time: every possession by how long after the team got the ball its first shot, free throw or turnover came (under 8
     seconds, 8 to 16, 16 or more), each with its points; tsec = those seconds added up. The ball is theirs from the
     defensive rebound, the steal or turnover, the opponent's basket going in, or the start of the quarter;
-  - fg: every made field goal as (scorer, passer or '', zone, value) for the assist network.
+  - fg: every made field goal as (scorer, passer or '', zone, value) for the assist network;
+  - a technical foul's free throw is part of no possession (technicals): the ball stays where it was, so it neither
+    starts, times nor ends one, and its point counts for the team but in none of the possession numbers.
 
 A team-game's NBL events are used only when its lineups reproduce the official box score (nbl_lineups.check: five on
 the floor throughout, every player's minutes and plus-minus) and its points and made field goals equal this site's
@@ -70,6 +72,36 @@ def ft_of(a):
     return None
 
 
+def technicals(plays):
+    """the plays (by position) that are a technical foul's free throw: a one-shot trip that isn't the free throw of a
+    basket made and fouled, with a technical on the other side in the same stoppage (between the last shot, rebound or
+    turnover before it and the next one, at its clock)"""
+    ty = [(a.get("type") or "").lower() for a in plays]
+    tech = lambda i, t: ty[i] == "foul" and "tech" in (plays[i].get("sub") or "").lower() and plays[i].get("team") not in (None, t)
+    out = set()
+    for i, a in enumerate(plays):
+        if ty[i] != "freethrow" or ft_of(a) != (1, 1):
+            continue
+        t, found, taken, fg = a.get("team"), False, False, None
+        for j in range(i - 1, -1, -1):
+            if NL.per_no(plays[j]) != NL.per_no(a):
+                break
+            found = found or tech(j, t)
+            if ty[j] == "freethrow" and ft_of(plays[j]) == (1, 1) and plays[j].get("team") == t and plays[j].get("pid") == a.get("pid"):
+                taken = True               # he has already had the free throw of his basket
+            if ty[j] in ("2pt", "3pt", "turnover", "rebound"):
+                fg = plays[j] if ty[j] in ("2pt", "3pt") else None
+                break
+        for j in range(i + 1, len(plays)):          # the foul can be filed just after its free throw
+            if found or plays[j].get("clock") != a.get("clock") or ty[j] in ("2pt", "3pt", "turnover", "rebound"):
+                break
+            found = tech(j, t)
+        and1 = fg is not None and fg.get("ok") and fg.get("team") == t and fg.get("pid") == a.get("pid") and not taken
+        if found and not and1:
+            out.add(i)
+    return out
+
+
 def build(m, key, when=None):
     """one match -> {team: events team entry (events.py's shape)}, last period. key: NBL player id -> site id. when: a
     dict to fill with each counted shot's seconds into the possession, {id(play): seconds, -1 after an offensive rebound,
@@ -81,6 +113,7 @@ def build(m, key, when=None):
     keep = set(keep_idx)
     E = NS.ends({**m, "plays": plays})
     ast, stl, blk = links(plays, keep)
+    tech = technicals(plays)
     on = NL.starters(m, plays)
     T = {c: {"rot": collections.defaultdict(list),
              "clutch": {"sec": 0, "f": collections.Counter(), "a": collections.Counter(), "p": collections.defaultdict(collections.Counter)},
@@ -192,6 +225,8 @@ def build(m, key, when=None):
                     if p is None or p["team"] != tm:
                         act(tm, g, last_term)
                     state["pos"]["oreb"] = True
+            elif i in tech:
+                pass                       # a technical's free throw: the possession, if there is one, goes on as it was
             else:
                 act(tm, g, last_term)
                 if kind == "fg" and when is not None:
@@ -205,7 +240,8 @@ def build(m, key, when=None):
                     f = ft_of(a)
                     if f and f[0] == f[1]:
                         last_term[tm] = ("make", g)
-            state["last"] = g
+            if i not in tech:
+                state["last"] = g
             # points
             pv = 0
             if made:
@@ -213,7 +249,7 @@ def build(m, key, when=None):
             if pv:
                 T[tm]["pts"] += pv
                 p = state["pos"]
-                if p and p["team"] == tm:
+                if p and p["team"] == tm and i not in tech:
                     p["pts"] += pv
                     if p["oreb"]:
                         p["sc_pts"] += pv
@@ -257,7 +293,7 @@ def build(m, key, when=None):
                     F[k] += v; A[k] += v
             if kind == "ft":
                 f = ft_of(a)
-                prev_ft_nonfinal = bool(f and f[0] != f[1])
+                prev_ft_nonfinal = bool(f and f[0] != f[1]) or i in tech
             else:
                 prev_ft_nonfinal = False
             # made field goals for the assist network
