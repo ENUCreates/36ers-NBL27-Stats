@@ -1,5 +1,5 @@
 {
- "_about": "NBL27 head coaches and the NBL seasons they were head coach in since 2015-16, the first season of the official NBL box scores (nblR). 'stints': one per season and club; 'from' = the date he took over mid-season (games from that date on are his). 'record' and 'titles': his whole NBL head-coaching career (finals included) from Wikipedia's NBL All-Time Coaching Records, to the end of 2025-26. Each coach lists the sources read (25-26 Oct 2026). Used by coaches/build.py; update it when a club changes coach. 'career': every head-coaching job he has held, club by club and season by season in any league (oldest first); w/l = his own regular-season record where the source gives it for his games, team = the club's record when his own isn't known (part seasons, shared roles), pos/of/grp = the club's regular-season place, res = playoffs; src = the pages read (26 Oct 2026). NBL seasons from 2015-16 are checked against the official results by build.py. 'national': national-team jobs; 'side' marks an off-season job held alongside an NBL one; 'stats' = the club's name in overseas_teams.json, for a full overseas season that also goes in the drop-down. 'nbl27' (a club with more than one NBL27 head coach): the dates each coach had the job ('from' / 'to', inclusive), the games he missed ('missed') and the games he coached as a stand-in outside his dates ('extra'), each with 'why' - every NBL27 game of the club must belong to exactly one coach (build.py checks it against data/games.json); the page uses it for the Head coaches switch and the Overall / Gleeson Era / Marinovic Era switches. 'role': the label on his card when it isn't plain 'Head coach'. 'bio': his own details (born, birthplace, nationality, playing position) and three lists for his card - 'coaching' (every coaching job, newest first), 'honours' and 'playing' (clubs, oldest first) - with the pages read ('src', kept for the record, not shown). 'ff' on a career row: results in his W-L that were awarded by forfeit (no game, so no box score). Marko Marinovic added 18 Dec 2026.",
+ "_about": "NBL27 head coaches and the NBL seasons they were head coach in since 2015-16, the first season of the official NBL box scores (nblR). 'stints': one per season and club; 'from' = the date he took over mid-season (games from that date on are his). 'record' and 'titles': his whole NBL head-coaching career (finals included) from Wikipedia's NBL All-Time Coaching Records, to the end of 2025-26. Each coach lists the sources read (25-26 Oct 2026). Used by coaches/build.py; update it when a club changes coach. 'career': every head-coaching job he has held, club by club and season by season in any league (oldest first); w/l = his own regular-season record where the source gives it for his games, team = the club's record when his own isn't known (part seasons, shared roles), pos/of/grp = the club's regular-season place, res = playoffs; src = the pages read (26 Oct 2026). NBL seasons from 2015-16 are checked against the official results by build.py. 'national': national-team jobs; 'side' marks an off-season job held alongside an NBL one; 'stats' = the club's name in overseas_teams.json, for a full overseas season that also goes in the drop-down. 'nbl27' (a club with more than one NBL27 head coach): the dates each coach had the job ('from' / 'to', inclusive), the games he missed ('missed') and the games he coached as a stand-in outside his dates ('extra'), each with 'why' - every NBL27 game of the club must belong to exactly one coach (build.py checks it against data/games.json); the page uses it for the Head coaches switch and each club's era switches (Overall / Gleeson Era / Marinovic Era). 'role': the label on his card when it isn't plain 'Head coach'. 'bio': his own details (born, birthplace or home town, nationality, playing position or college) and three lists for his card - 'coaching' (every coaching job, newest first), 'honours' and 'playing' (clubs, oldest first) - with the pages read ('src', kept for the record, not shown). 'ff' on a career row: results in his W-L that were awarded by forfeit (no game, so no box score). Marko Marinovic added 18 Dec 2026, Will Lopez 1 Jan 2027 (born 5 November, from the club's page; 30 on 23 Oct 2021, so 1990).",
  "recordSource": {
   "name": "Wikipedia, NBL All-Time Coaching Records (to the end of 2025-26)",
   "url": "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
@@ -766,9 +766,135 @@
    "careerChecked": "2026-10-26"
   },
   {
+   "id": "will-lopez",
+   "name": "Will Lopez",
+   "team": "Cairns Taipans",
+   "role": "Acting head coach",
+   "stints": [],
+   "note": "Cairns' lead assistant, in charge since Adam Forde was stood down on 1 Jan 2027. He also ran the team for the last two and a half quarters of the 17 Jan 2026 loss to New Zealand, after Forde was ejected",
+   "nbl27": {
+    "from": "2027-01-01"
+   },
+   "bio": {
+    "born": "1990-11-05",
+    "hometown": "Sydney, Australia",
+    "nationality": "Australian",
+    "cc": "AU",
+    "college": "Lees-McRae (US)",
+    "coaching": [
+     {
+      "yrs": "2027–",
+      "club": "Cairns Taipans",
+      "cc": "AU",
+      "what": "Acting head coach"
+     },
+     {
+      "yrs": "2026",
+      "club": "Hawke's Bay Hawks",
+      "cc": "NZ",
+      "what": "Head coach · New Zealand NBL"
+     },
+     {
+      "yrs": "2021–26",
+      "club": "Cairns Taipans",
+      "cc": "AU",
+      "what": "Assistant to Adam Forde · lead assistant from 2025"
+     },
+     {
+      "yrs": "2024",
+      "club": "Cairns Dolphins",
+      "cc": "AU",
+      "what": "Head coach · NBL1 North women"
+     },
+     {
+      "yrs": "2022–23",
+      "club": "Cairns Marlins",
+      "cc": "AU",
+      "what": "Assistant · NBL1 North men"
+     },
+     {
+      "yrs": "2021",
+      "club": "Basketball NSW",
+      "cc": "AU",
+      "what": "High Performance Head Coach"
+     },
+     {
+      "yrs": "2020",
+      "club": "NSW Metro U16 men",
+      "cc": "AU",
+      "what": "Head coach"
+     },
+     {
+      "yrs": "2014–21",
+      "club": "Bankstown Bruins",
+      "cc": "AU",
+      "what": "Director of coaching · head coach in the Waratah League"
+     },
+     {
+      "yrs": "2013–14",
+      "club": "Lees-McRae College",
+      "cc": "US",
+      "what": "Assistant"
+     }
+    ],
+    "src": [
+     "https://www.taipans.com/pages/coaches-will-lopez",
+     "https://www.taipans.com/news/will-lopez-joins-cbi-and-taipans",
+     "https://www.taipans.com/news/will-lopez-appointed-assistant-coach",
+     "https://www.taipans.com/news/taipans-announce-assistants",
+     "https://www.taipans.com/coaches/",
+     "https://www.bnsw.com.au/news/basketball-nsw-appoints-high-performance-head-coach/",
+     "https://www.bnsw.com.au/news/2020-nsw-u16-head-coach-announcements/",
+     "https://www.nzherald.co.nz/hawkes-bay-today/news/from-cairns-to-napier-a-new-coach-for-the-hawks/DGEXAJXC3ZBA7LEUFC5JMRPCI4/"
+    ]
+   },
+   "sources": [
+    "https://www.espn.com.au/nbl/story/_/id/50933920/cairns-taipans-stand-coach-adam-forde",
+    "https://www.taipans.com/news/will-lopez-press",
+    "https://aapnews.aap.com.au/news/breakers-notch-crucial-win-after-cairns-coach-ejected",
+    "https://www.basketball.com.au/news/adam-forde-referees-history-fines-ejections-nbl"
+   ],
+   "career": [
+    {
+     "season": "2024",
+     "club": "Cairns Dolphins",
+     "cc": "AU",
+     "lg": "NBL1 North",
+     "w": 2,
+     "l": 15,
+     "res": "Missed finals",
+     "note": "women's team",
+     "src": [
+      "https://www.taipans.com/coaches/",
+      "https://www.nbl1.com.au/news/recap-nbl1-north-or-first-nations-round-saturday",
+      "https://www.nbl1.com.au/news/recap-nbl1-north-or-round-14-saturday"
+     ]
+    },
+    {
+     "season": "2026",
+     "club": "Hawke's Bay Hawks",
+     "cc": "NZ",
+     "lg": "NZNBL",
+     "w": 3,
+     "l": 17,
+     "pos": 11,
+     "of": 11,
+     "res": "Missed finals",
+     "note": "in the Australian off-season",
+     "src": [
+      "https://en.wikipedia.org/wiki/2026_New_Zealand_NBL_season",
+      "https://basketball.realgm.com/international/league/75/New-Zealand-NBL/team/557/Hawkes-Bay-Hawks"
+     ]
+    }
+   ],
+   "national": [],
+   "careerChecked": "2027-01-01"
+  },
+  {
    "id": "adam-forde",
    "name": "Adam Forde",
    "team": "Cairns Taipans",
+   "role": "Stood down 1 Jan 2027",
    "stints": [
     {
      "season": "2020-21",
@@ -801,6 +927,10 @@
     "l": 110
    },
    "titles": [],
+   "note": "Stood down by Cairns on 1 Jan 2027, the day after he was ejected in the loss to New Zealand; Will Lopez, his lead assistant, is acting head coach",
+   "nbl27": {
+    "to": "2026-12-31"
+   },
    "sources": [
     "https://en.wikipedia.org/wiki/Adam_Forde",
     "https://en.wikipedia.org/wiki/2020%E2%80%9321_NBL_season",
@@ -811,7 +941,9 @@
     "https://en.wikipedia.org/wiki/2025%E2%80%9326_NBL_season",
     "https://en.wikipedia.org/wiki/2026%E2%80%9327_NBL_season",
     "https://www.basketball.com.au/news/nbl-rosters",
-    "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
+    "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records",
+    "https://www.espn.com.au/nbl/story/_/id/50933920/cairns-taipans-stand-coach-adam-forde",
+    "https://www.basketball.com.au/news/adam-forde-referees-history-fines-ejections-nbl"
    ],
    "career": [
     {

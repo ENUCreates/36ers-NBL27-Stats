@@ -1,5 +1,5 @@
 {
- "_about": "Head coaches tab data, built once by updater/coaches/build.py from coaches/curated.json and the official NBL box scores (nblR files): each NBL27 head coach's NBL head-coaching seasons since 2015-16 - regular-season games he coached, his team's ratings and four factors in those games, their rank among that season's teams (1 = best; pace: 1 = fastest) and the league average - and his whole head-coaching career in every league ('career', newest first, with the pages read in 'csrc'; NBL rows from 2015-16 checked against the official results) and national-team jobs; 'seasons' also carries his full seasons in other leagues ('league'), from every team's totals in coaches/overseas_teams.json. Built 2026-12-18.",
+ "_about": "Head coaches tab data, built once by updater/coaches/build.py from coaches/curated.json and the official NBL box scores (nblR files): each NBL27 head coach's NBL head-coaching seasons since 2015-16 - regular-season games he coached, his team's ratings and four factors in those games, their rank among that season's teams (1 = best; pace: 1 = fastest) and the league average - and his whole head-coaching career in every league ('career', newest first, with the pages read in 'csrc'; NBL rows from 2015-16 checked against the official results) and national-team jobs; 'seasons' also carries his full seasons in other leagues ('league'), from every team's totals in coaches/overseas_teams.json. Built 2027-01-01.",
  "recordSource": {
   "name": "Wikipedia, NBL All-Time Coaching Records (to the end of 2025-26)",
   "url": "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
@@ -1615,6 +1615,138 @@
    "careerChecked": "2026-10-26"
   },
   {
+   "id": "will-lopez",
+   "name": "Will Lopez",
+   "team": "Cairns Taipans",
+   "note": "Cairns' lead assistant, in charge since Adam Forde was stood down on 1 Jan 2027. He also ran the team for the last two and a half quarters of the 17 Jan 2026 loss to New Zealand, after Forde was ejected",
+   "role": "Acting head coach",
+   "bio": {
+    "born": "1990-11-05",
+    "hometown": "Sydney, Australia",
+    "nationality": "Australian",
+    "cc": "AU",
+    "college": "Lees-McRae (US)",
+    "coaching": [
+     {
+      "yrs": "2027–",
+      "club": "Cairns Taipans",
+      "cc": "AU",
+      "what": "Acting head coach"
+     },
+     {
+      "yrs": "2026",
+      "club": "Hawke's Bay Hawks",
+      "cc": "NZ",
+      "what": "Head coach · New Zealand NBL"
+     },
+     {
+      "yrs": "2021–26",
+      "club": "Cairns Taipans",
+      "cc": "AU",
+      "what": "Assistant to Adam Forde · lead assistant from 2025"
+     },
+     {
+      "yrs": "2024",
+      "club": "Cairns Dolphins",
+      "cc": "AU",
+      "what": "Head coach · NBL1 North women"
+     },
+     {
+      "yrs": "2022–23",
+      "club": "Cairns Marlins",
+      "cc": "AU",
+      "what": "Assistant · NBL1 North men"
+     },
+     {
+      "yrs": "2021",
+      "club": "Basketball NSW",
+      "cc": "AU",
+      "what": "High Performance Head Coach"
+     },
+     {
+      "yrs": "2020",
+      "club": "NSW Metro U16 men",
+      "cc": "AU",
+      "what": "Head coach"
+     },
+     {
+      "yrs": "2014–21",
+      "club": "Bankstown Bruins",
+      "cc": "AU",
+      "what": "Director of coaching · head coach in the Waratah League"
+     },
+     {
+      "yrs": "2013–14",
+      "club": "Lees-McRae College",
+      "cc": "US",
+      "what": "Assistant"
+     }
+    ],
+    "src": [
+     "https://www.taipans.com/pages/coaches-will-lopez",
+     "https://www.taipans.com/news/will-lopez-joins-cbi-and-taipans",
+     "https://www.taipans.com/news/will-lopez-appointed-assistant-coach",
+     "https://www.taipans.com/news/taipans-announce-assistants",
+     "https://www.taipans.com/coaches/",
+     "https://www.bnsw.com.au/news/basketball-nsw-appoints-high-performance-head-coach/",
+     "https://www.bnsw.com.au/news/2020-nsw-u16-head-coach-announcements/",
+     "https://www.nzherald.co.nz/hawkes-bay-today/news/from-cairns-to-napier-a-new-coach-for-the-hawks/DGEXAJXC3ZBA7LEUFC5JMRPCI4/"
+    ]
+   },
+   "nbl27": {
+    "from": "2027-01-01"
+   },
+   "seasons": [],
+   "sources": [
+    "https://www.espn.com.au/nbl/story/_/id/50933920/cairns-taipans-stand-coach-adam-forde",
+    "https://www.taipans.com/news/will-lopez-press",
+    "https://aapnews.aap.com.au/news/breakers-notch-crucial-win-after-cairns-coach-ejected",
+    "https://www.basketball.com.au/news/adam-forde-referees-history-fines-ejections-nbl"
+   ],
+   "career": [
+    {
+     "season": "2026",
+     "club": "Hawke's Bay Hawks",
+     "cc": "NZ",
+     "lg": "NZNBL",
+     "w": 3,
+     "l": 17,
+     "pos": 11,
+     "of": 11,
+     "res": "Missed finals",
+     "note": "in the Australian off-season",
+     "s": [
+      4,
+      5
+     ]
+    },
+    {
+     "season": "2024",
+     "club": "Cairns Dolphins",
+     "cc": "AU",
+     "lg": "NBL1 North",
+     "w": 2,
+     "l": 15,
+     "res": "Missed finals",
+     "note": "women's team",
+     "s": [
+      1,
+      2,
+      3
+     ]
+    }
+   ],
+   "national": [],
+   "csrc": [
+    "https://www.taipans.com/coaches/",
+    "https://www.nbl1.com.au/news/recap-nbl1-north-or-first-nations-round-saturday",
+    "https://www.nbl1.com.au/news/recap-nbl1-north-or-round-14-saturday",
+    "https://en.wikipedia.org/wiki/2026_New_Zealand_NBL_season",
+    "https://basketball.realgm.com/international/league/75/New-Zealand-NBL/team/557/Hawkes-Bay-Hawks"
+   ],
+   "careerChecked": "2027-01-01"
+  },
+  {
    "id": "adam-forde",
    "name": "Adam Forde",
    "team": "Cairns Taipans",
@@ -1622,6 +1754,11 @@
     "games": 186,
     "w": 76,
     "l": 110
+   },
+   "note": "Stood down by Cairns on 1 Jan 2027, the day after he was ejected in the loss to New Zealand; Will Lopez, his lead assistant, is acting head coach",
+   "role": "Stood down 1 Jan 2027",
+   "nbl27": {
+    "to": "2026-12-31"
    },
    "seasons": [
     {
@@ -1941,7 +2078,9 @@
     "https://en.wikipedia.org/wiki/2025%E2%80%9326_NBL_season",
     "https://en.wikipedia.org/wiki/2026%E2%80%9327_NBL_season",
     "https://www.basketball.com.au/news/nbl-rosters",
-    "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
+    "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records",
+    "https://www.espn.com.au/nbl/story/_/id/50933920/cairns-taipans-stand-coach-adam-forde",
+    "https://www.basketball.com.au/news/adam-forde-referees-history-fines-ejections-nbl"
    ],
    "career": [
     {

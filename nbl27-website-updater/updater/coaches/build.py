@@ -292,7 +292,7 @@ def career_rows(c, out, rep, bad):
                f"{len(out['national'])} national-team jobs, {len(urls)} sources")
 
 
-BIO_KEYS = {"born", "birthplace", "nationality", "cc", "height", "pos", "coaching", "honours", "playing", "src"}
+BIO_KEYS = {"born", "birthplace", "hometown", "nationality", "cc", "height", "pos", "college", "coaching", "honours", "playing", "src"}
 BIO_LISTS = {"playing": {"yrs", "club", "cc"}, "honours": {"yrs", "what", "club"}, "coaching": {"yrs", "club", "cc", "what"}}
 
 
