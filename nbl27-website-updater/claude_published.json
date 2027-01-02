@@ -11,8 +11,9 @@
 "data/coachheads/marko-marinovic.webp": "8230eabfeefeba5cc28c959d2a81883272ee174990180c204f7fa732142fc612",
 "data/coachheads/scott-roth.webp": "5a48f6e9a50ccea4853b46a4ca0de0459c593a4efa693d0f74e517b9ec5e20df",
 "data/coachheads/trevor-gleeson.webp": "8f80c737f1006bd676c3776e5415a0212019c1ce633b72e666737bd669abb0d6",
+"data/coachheads/will-lopez.webp": "efa4e5521537bd89d893c5f4fef0d34dcc49731945c296f3cd39c530b77f66db",
 "data/coachheads/will-weaver.webp": "42d179c9a6008cbcb7738cda2116687ca3798d0b0edeee1658c0a15b524d5d20",
-"data/coachlineups.json": "e6dfa2c0174b481f7424c303e2c4bae1b9f923db7163972a2c10ef5b4af55323",
+"data/coachlineups.json": "6a54e448e9f197cf77e2894f775deff6991215f75e341bb937f9307e7b11cffd",
 "data/coachphotos/0000997448fd4f63642e9add1fa865f5.webp": "61a2360df7522f5f017981267309bfaf77b1eed140f05da2ae64125872a742b1",
 "data/coachphotos/0080e87aad9a46b1972a4b8ca84fcca9.webp": "eecf6a7a019c92bb8eef493e3dcae41e8e7c7be654762a0863efecef3ab08d4c",
 "data/coachphotos/016ed2928cbd7bd4d5d50ee59b183d6d.webp": "d932b4869f43caa2da987fc5449ab99e7e301346b4d673bf3fbe45eb4fb58f5e",
@@ -454,5 +455,5 @@
 "data/players.json": "2aa44d4b867a8fc84f86c2d98e828b41984f25100994d12e621d3e52c5b6dc67",
 "data/pshots.json": "de3338180090c7647cbbeb848a910891d21170dc34ee4df1025a5ea8d7105c9c",
 "data/shots.json": "092283b6f214fedef5af4740b70600be3da67452987ac6a9862d5d04be9b98ee",
-"page": "d2b9b5e7f1aa8fa274b632b8d751cfba11c7ee5c620bed2f7e1ed0622e750cd8"
+"page": "51eb10c4d710bacce41eddcdc43a35e09fbb38f2fe6e67357712a2f9610044d4"
 }
