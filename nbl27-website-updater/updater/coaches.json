@@ -1,5 +1,5 @@
 {
- "_about": "Head coaches tab data, built once by updater/coaches/build.py from coaches/curated.json and the official NBL box scores (nblR files): each NBL27 head coach's NBL head-coaching seasons since 2015-16 - regular-season games he coached, his team's ratings and four factors in those games, their rank among that season's teams (1 = best; pace: 1 = fastest) and the league average - and his whole head-coaching career in every league ('career', newest first, with the pages read in 'csrc'; NBL rows from 2015-16 checked against the official results) and national-team jobs; 'seasons' also carries his full seasons in other leagues ('league'), from every team's totals in coaches/overseas_teams.json. Built 2027-01-01.",
+ "_about": "Head coaches tab data, built once by updater/coaches/build.py from coaches/curated.json and the official NBL box scores (nblR files): each NBL27 head coach's NBL head-coaching seasons since 2015-16 - regular-season games he coached, his team's ratings and four factors in those games, their rank among that season's teams (1 = best; pace: 1 = fastest) and the league average - and his whole head-coaching career in every league ('career', newest first, with the pages read in 'csrc'; NBL rows from 2015-16 checked against the official results) and national-team jobs; 'seasons' also carries his full seasons in other leagues ('league'), from every team's totals in coaches/overseas_teams.json. Built 2027-01-02.",
  "recordSource": {
   "name": "Wikipedia, NBL All-Time Coaching Records (to the end of 2025-26)",
   "url": "https://en.wikipedia.org/wiki/NBL_All-Time_Coaching_Records"
@@ -1696,7 +1696,65 @@
    "nbl27": {
     "from": "2027-01-01"
    },
-   "seasons": [],
+   "seasons": [
+    {
+     "season": "2026",
+     "team": "Hawke's Bay Hawks",
+     "league": "NZNBL",
+     "games": 20,
+     "w": 3,
+     "l": 17,
+     "gp": 20,
+     "n": 11,
+     "m": {
+      "pace": 83.99,
+      "ortg": 101.93,
+      "drtg": 115.66,
+      "net": -13.73,
+      "efg": 0.5014,
+      "tov": 0.1354,
+      "orb": 0.2526,
+      "ftr": 0.2663,
+      "oefg": 0.5478,
+      "otov": 0.1177,
+      "drb": 0.7019,
+      "oftr": 0.3427
+     },
+     "rk": {
+      "pace": 4,
+      "ortg": 10,
+      "drtg": 11,
+      "net": 11,
+      "efg": 8,
+      "tov": 6,
+      "orb": 8,
+      "ftr": 9,
+      "oefg": 10,
+      "otov": 10,
+      "drb": 10,
+      "oftr": 11
+     },
+     "lg": {
+      "pace": 83.46,
+      "ortg": 108.2,
+      "drtg": 108.2,
+      "net": 0.0,
+      "efg": 0.5261,
+      "tov": 0.1333,
+      "orb": 0.273,
+      "ftr": 0.2973,
+      "oefg": 0.5261,
+      "otov": 0.1333,
+      "drb": 0.727,
+      "oftr": 0.2973
+     },
+     "src": "NZNBL box scores",
+     "notes": [
+      "NZNBL 2026: the league's official box scores, all 110 regular-season games",
+      "pace per 40 minutes"
+     ]
+    }
+   ],
    "sources": [
     "https://www.espn.com.au/nbl/story/_/id/50933920/cairns-taipans-stand-coach-adam-forde",
     "https://www.taipans.com/news/will-lopez-press",
@@ -1715,9 +1773,11 @@
      "of": 11,
      "res": "Missed finals",
      "note": "in the Australian off-season",
+     "stats": "Hawke's Bay Hawks",
      "s": [
       4,
-      5
+      5,
+      6
      ]
     },
     {
@@ -1741,10 +1801,11 @@
     "https://www.taipans.com/coaches/",
     "https://www.nbl1.com.au/news/recap-nbl1-north-or-first-nations-round-saturday",
     "https://www.nbl1.com.au/news/recap-nbl1-north-or-round-14-saturday",
+    "https://nznbl.basketball/stats/competition-stats/?WHurl=%2Fcompetition%2F47827%2Fstandings%3F",
     "https://en.wikipedia.org/wiki/2026_New_Zealand_NBL_season",
     "https://basketball.realgm.com/international/league/75/New-Zealand-NBL/team/557/Hawkes-Bay-Hawks"
    ],
-   "careerChecked": "2027-01-01"
+   "careerChecked": "2027-01-02"
   },
   {
    "id": "adam-forde",
