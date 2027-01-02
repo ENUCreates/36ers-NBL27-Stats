@@ -436,6 +436,8 @@ svg .mk{fill:var(--made);stroke:var(--made-edge);stroke-width:.8}
 .kpi .r10{margin-bottom:9px}
 .kpi .r{color:var(--muted);font-size:13px;line-height:1.35}
 .kpis.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* a name on two lines beside one on one: the numbers still line up */
+.kpis.two .kpi .k{flex:1 0 auto}
 .injstrip{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft);font-size:13.5px}
 .injstrip .k{font-weight:700}
 .injstrip .linkbtn{margin-left:auto}
@@ -1095,6 +1097,7 @@ footer .fblock span{break-inside:avoid}
   .tools>.imp-f{order:1}.tools>.imp-f~.seg{order:2}
   .hcsw .seg{width:100%}.tools.hcsw>.seg .chip{flex:1 1 0;min-width:0;padding-inline:11px;white-space:normal;line-height:1.25}
   .tpick{width:100%;gap:0;padding:3px}
+  th.gw{white-space:normal}
   .tpick .tchip{flex:1 1 0;min-width:0;gap:5px;padding:6px 1px;border-radius:9px;font-size:11px}
   .tpick .tchip img.logo,.tpick .tchip .code{width:100%;max-width:31px;height:24px;line-height:24px;padding:1px 2px}
   .tpick .tchip.all{flex:none;padding-inline:8px}
@@ -1346,7 +1349,7 @@ footer .fblock span{break-inside:avoid}
       <span>Second chance = points after an OREB in the same possession.</span>
       <span>Points off turnovers = points on possessions that start with an opponent turnover.</span>
       <span>Shot types = the league scorers' label on each shot. Catch & shoot or off the dribble (pull-ups and step-backs) for threes.</span>
-      <span>First action = the first shot, FT or turnover of a possession, timed on the game clock from getting the ball.</span>
+      <span>Seconds to first shot or turnover = from getting the ball to the first shot, FT or turnover of the possession, on the game clock.</span>
       <span>Technical free throws belong to no possession: they count in the points, not in the possession numbers above.</span>
       <span>Clutch = last 5:00 of the 4th quarter or OT with the margin 5 or fewer.</span>
       <span>On/Off = team ratings per 100 possessions with a player on / off the floor.</span>
@@ -1649,9 +1652,9 @@ function renderLeague(){
   const rows=FD.rows.slice().sort((a,b)=>{if(sortKey==="name")return sortDir*a.name.localeCompare(b.name);
     if(sortKey==="wl")return sortDir*((a.w/a.gp)-(b.w/b.gp)||a.net-b.net);
     if(a[sortKey]==null||b[sortKey]==null)return nsort(a[sortKey],b[sortKey]);return sortDir*(a[sortKey]-b[sortKey])});
-  const groups=[];COLS.forEach(c=>{const last=groups[groups.length-1];if(last&&last.g===c.g)last.n++;else groups.push({g:c.g,n:1,sep:c.sep})});
+  const groups=[];COLS.forEach(c=>{const last=groups[groups.length-1];if(last&&last.g===c.g)last.n++;else groups.push({g:c.g,n:1,sep:c.sep,w:c.w})});
   const arrow=k=>sortKey===k?` data-dir="${sortDir>0?'▲':'▼'}"`:"";
-  let h=`<table><thead><tr><th class="tm"></th>${showWL?"<th></th>":""}${groups.map(g=>`<th class="grp ${g.sep?'sep':''}" colspan="${g.n}">${g.g}</th>`).join("")}</tr>
+  let h=`<table><thead><tr><th class="tm"></th>${showWL?"<th></th>":""}${groups.map(g=>`<th class="grp ${g.sep?'sep':''}${g.w?' gw':''}" colspan="${g.n}">${g.g}</th>`).join("")}</tr>
   <tr><th class="tm"><button data-k="name"${arrow("name")}>Team</button></th>${showWL?`<th><button data-k="wl"${arrow("wl")}>W–L</button></th>`:""}
   ${COLS.map(c=>`<th class="${c.sep?'sep':''}"><button data-k="${c.k}"${arrow(c.k)}>${c.l}</button></th>`).join("")}</tr></thead><tbody>`;
   rows.forEach((r,ri)=>{
@@ -2476,7 +2479,7 @@ const addT=(r,q)=>{r.a+=q.a;r.m+=q.m;r.p+=q.p;q.y.forEach((x,i)=>{r.y[i].m+=x.m;
 const blankB=()=>({n:[[0,0],[0,0],[0,0]],sec:0});
 const addB=(r,q)=>{q.n.forEach((x,i)=>{r.n[i][0]+=x[0];r.n[i][1]+=x[1]});r.sec+=q.sec;return r};
 // a team's row: share of its shots and FG% by type, share and eFG% by time, share of its possessions and points each by
-// time, average seconds to the first action (p = "" its own, "o" its opponents')
+// time, average seconds to the first shot or turnover (p = "" its own, "o" its opponents')
 function typeKeys(r,q,b,p){
   r[p+"ty"]=q&&q.a?q:null;r[p+"tb"]=b&&b.n.some(x=>x[0])?b:null;
   const T=r[p+"ty"],B=r[p+"tb"],n=B?B.n.reduce((t,x)=>t+x[0],0):0;
@@ -2578,7 +2581,7 @@ const LVIEWS={
     {g:"Clutch offence",k:"ctov",l:"TOV%",fmt:pct,better:-1},
     {g:"Clutch offence",k:"cftr",l:"FT rate",fmt:pct,better:1}]},
   types:{label:"Shot types",def:"y0f",sides:1,cols:STYPE.flatMap((g,i)=>[{g,k:`y${i}s`,l:"% of shots",fmt:pct,better:0,sep:i?1:0},{g,k:`y${i}f`,l:"FG%",fmt:pct,better:1}])},
-  time:{label:"Timing",def:"b0p",sides:1,cols:[{g:"To first action",k:"bsec",l:"Avg secs",fmt:f1,better:0,asc:1}].concat(
+  time:{label:"Timing",def:"b0p",sides:1,cols:[{g:"To\u00a0first\u00a0shot or\u00a0turnover",k:"bsec",l:"Avg secs",fmt:f1,better:0,asc:1,w:1}].concat(
     STIME.slice(0,3).flatMap((g,i)=>[{g,k:`b${i}s`,l:"% of poss",fmt:pct,better:0,sep:1},{g,k:`b${i}p`,l:"Pts/poss",fmt:f2,better:1}]))}
 };
 // the views with a switch show opponents' numbers from the same columns: b = the team's own key (a hidden column stays hidden)
@@ -2592,7 +2595,7 @@ if(!LVIEWS[lview])lview="main";
 const TYNOTES=["Shot types: how the league's scorers labelled each shot. Off-the-dribble 3 = pull-up and step-back threes. Drives = driving layups and euro steps. Layups & dunks include reverses, alley-oops and tip-ins. Pull-up 2s include step-backs. Post moves = hooks, turnarounds and fadeaways",
   "Left over: plain jump-shot twos, heaves and shots with no label, about 1 shot in 20. They count in the % of shots",
   "Scorers lean a little from arena to arena on catch-and-shoot or off the dribble, on post moves and on plain jump shots (Illawarra's call the most threes catch-and-shoot, Sydney's the fewest). Drives, layups, dunks and floaters are labelled alike everywhere"];
-const TMNOTES=["First action = the first shot, free throw or turnover of a possession, timed on the game clock from when the team got the ball: a defensive rebound, a steal or turnover, the other team's basket or the start of a quarter",
+const TMNOTES=["Seconds to first shot or turnover = how long after the team got the ball (a defensive rebound, a steal or turnover, the other team's basket or the start of a quarter) the first shot, free throw or turnover of the possession came, on the game clock",
   "Pts/poss = all the points of those possessions, second chances included; technical free throws belong to no possession"];
 const LNOTES={sq:["xeFG% = the eFG% a team would shoot taking its shots at League Ave accuracy from each zone (shot quality)","Shot-making = eFG% − xeFG%, in percentage points","Zones: restricted area, paint, mid-range, both corner 3s, both wings and the top"],
   sit:["Transition = possession after a steal or defensive rebound with the first shot, free throw or turnover inside 7 seconds. Technical free throws belong to no possession and aren't counted here","Second chance = points after an offensive rebound in the same possession","Points off turnovers = points on possessions that start with an opponent turnover"],
@@ -2680,7 +2683,7 @@ function extrasCards(name){
   const yo=tyMode==="opp"?"o":"",mo=tmMode==="opp"?"o":"",tyBad=extrasBad("types"),tmBad=extrasBad("time");
   const p1=v=>pct(v)+"%",types=!r[yo+"ty"]?`<p class="note">Shot types are loading.</p>`:`<div class="kpis two">${kpi(yo+"yod","Share of threes off the dribble",p1(r[yo+"yod"]),r.name,p1(LG[yo+"yod"]))}${kpi(yo+"yrim","Drives, layups & dunks, % of shots",p1(r[yo+"yrim"]),r.name,p1(LG[yo+"yrim"]))}</div>
     `+shotTable("type",r[yo+"ty"],LG[yo+"ty"],{rank:i=>rkBadge(`${yo}y${i}f`,r.name)});
-  const time=!r[mo+"tb"]?`<p class="note">Play-by-play data is loading.</p>`:`<div class="kpis two">${kpi("bsec","Seconds to first action",f1(r.bsec),r.name,f1(LG.bsec))}${kpi("obsec","Opponents' seconds",f1(r.obsec),r.name,f1(LG.obsec))}</div>
+  const time=!r[mo+"tb"]?`<p class="note">Play-by-play data is loading.</p>`:`<div class="kpis two">${kpi("bsec","Seconds to first shot or turnover",f1(r.bsec),r.name,f1(LG.bsec))}${kpi("obsec","Opponents' seconds",f1(r.obsec),r.name,f1(LG.obsec))}</div>
     ${shotTable("time",r[mo+"ty"],LG[mo+"ty"],{rank:i=>rkBadge(`${mo}t${i}e`,r.name),poss:[r[mo+"tb"],LG[mo+"tb"],i=>rkBadge(`${mo}b${i}p`,r.name)]})}`;
   return `<div class="grid2">
     <div class="panel card"><div class="card-head"><h3>Shot types</h3>${seg("ty",tyMode,"Whose shots")}</div>${types}${badNote(tyBad,"shot labels")}</div>
