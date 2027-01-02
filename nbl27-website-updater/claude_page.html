@@ -308,7 +308,6 @@ input[type="checkbox"]:disabled{cursor:default}
 .sech{margin:30px 0 12px}
 h3 img.logo,h3 .code{margin-right:9px}
 .card-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
-.card-head.bare{min-height:40px}   /* no switch in it: as tall as the card beside it that has one */
 .card p.note{margin:-6px 0 0;color:var(--muted);font-size:13px;max-width:90ch}
 .card p.note.cap{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.02em}
 .empty{padding:44px 16px;text-align:center;color:var(--muted)}
@@ -394,12 +393,8 @@ img.logo.dark{background:#111}
 :root[data-bg="white"] img.logo{box-shadow:0 0 0 1px var(--line-soft)}
 
 /* ---- data marks ---- */
-/* where a club ranks among the ten: ten segments, best on the left */
 .rk{font:650 13px/1 var(--body);color:var(--muted)}
 .rk.top{color:var(--good)}.rk.bot{color:var(--bad)}
-.r10{display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));gap:3px;height:5px}
-.r10 i{border-radius:2px;background:var(--soft)}
-.r10 i.on{background:var(--ink)}.r10 i.on.top{background:var(--good)}.r10 i.on.bot{background:var(--bad)}
 .usg{display:inline-block;height:6px;margin-right:8px;border-radius:3px;background:rgb(var(--heat)/.75);vertical-align:middle}
 svg text{font-family:var(--body);font-size:11px;fill:var(--muted)}
 svg text.zl{font:700 semi-condensed 17px var(--display);fill:var(--ink)}
@@ -407,6 +402,8 @@ svg text.zs{font-size:11px;fill:var(--ink);opacity:.8}
 svg text.zp{font:700 semi-condensed 16.5px var(--display);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-opacity:.8;stroke-width:3.5px;stroke-linejoin:round}
 svg text.zq{font:500 10.5px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-opacity:.8;stroke-width:3px;stroke-linejoin:round}
 svg .mk{fill:var(--made);stroke:var(--made-edge);stroke-width:.8}
+svg .zb{fill:var(--panel);fill-opacity:.86}
+svg text.zbs{fill:var(--muted)}
 .av{display:grid;place-items:center;flex:none;width:40px;height:40px;overflow:hidden;border-radius:50%;background:var(--soft);color:#fff;font:700 semi-condensed 14px/1 var(--display)}
 .av img{display:block;width:100%;height:100%;object-fit:cover}
 .av.ph img{object-position:50% 0}
@@ -423,29 +420,17 @@ svg .mk{fill:var(--made);stroke:var(--made-edge);stroke-width:.8}
 .team-head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .team-head h2{display:flex;align-items:center;gap:13px;margin:0;font:700 22px/1.15 var(--display);letter-spacing:-.01em}
 .team-head h2 img.logo,.team-head h2 .code{width:48px;height:36px;line-height:36px;border-radius:8px;font-size:16px}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px}
-.kpi{display:flex;flex-direction:column;min-width:0;padding:14px 0 2px;border-top:1px solid var(--line-soft)}
-.kpi .k{color:var(--muted);font:500 13px/1.2 var(--body)}
-.kpi .v{margin:7px 0 12px;font:700 semi-condensed 34px/1 var(--display);letter-spacing:-.015em}
-.kpi .r10{margin-bottom:9px}
-.kpi .r{color:var(--muted);font-size:13px;line-height:1.35}
-.kpis.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* a name on two lines beside one on one: the numbers still line up */
-.kpis.two .kpi .k{flex:1 0 auto}
-.injstrip{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft);font-size:13.5px}
+.injstrip{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:20px;padding-top:15px;border-top:1px solid var(--line-soft);font-size:13.5px}
 .injstrip .k{font-weight:700}
 .injstrip .linkbtn{margin-left:auto}
-/* one stat as a strip: every club a tick, this one the dot, the league average the tall line; right is better */
-.ff{display:grid;grid-template-columns:128px minmax(0,1fr) 46px 40px;gap:13px 14px;align-items:center}
-.ff .lab{font-weight:600;line-height:1.25}
-.ff .lab small{display:block;color:var(--faint);font-size:12.5px;font-weight:400}
-.ff .num{text-align:right;font-weight:700;font-size:14.5px}
+/* one stat as a strip: every club a tick, this one the dot, the league average the tall line; the right end ranks first */
 .strip{position:relative;height:24px;margin:0 6px}
 .strip::before{content:"";position:absolute;left:-6px;right:-6px;top:11px;height:2px;border-radius:1px;background:var(--soft)}
 .strip i{position:absolute;top:7px;width:2px;height:10px;margin-left:-1px;border-radius:1px;background:var(--faint);opacity:.7}
 .strip u{position:absolute;top:1px;width:1.5px;height:22px;margin-left:-.75px;background:var(--muted)}
 .strip b{position:absolute;top:5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--bg)}
 .strip b.top{background:var(--good)}.strip b.bot{background:var(--bad)}
+/* groups of rows in a table of stats */
 table.st td{height:38px}
 table.st td.tm{font-weight:500}
 table.st tr.sg td{height:auto;padding-top:18px;padding-bottom:7px;color:var(--ink);font:650 13px/1.2 var(--body);text-align:left}
@@ -457,9 +442,157 @@ table.sct th,table.sct td{padding-inline:6px}
 table.sct td{height:38px}
 table.sct tbody th{height:auto;padding-top:22px}
 table.sct tbody tr:hover>th{background:var(--bg)}
-/* a long label (Opp pts per OREB possession) wraps rather than pushing Rank off a phone */
-.sitcard table.st td.tm{white-space:normal}
-@container view (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.card-head.bare{min-height:0}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}.ff{grid-template-columns:104px minmax(0,1fr) 42px 38px;gap:12px 10px}}
+/* its sections: a heading each, then cards */
+.tsh{gap:38px}
+.tsh .team-head{margin-bottom:22px}
+.tsh .team-head h2{gap:15px}
+.tsh .team-head h2 img.logo,.tsh .team-head h2 .code{width:60px;height:45px;line-height:45px;border-radius:10px}
+.tsh .team-head h2 small{display:flex;flex-wrap:wrap;gap:1px 16px;margin-top:5px;color:var(--muted);font:500 14px/1.35 var(--body);letter-spacing:0}
+.tsh .strip u{top:-1.5px;height:27px}   /* still seen where the dot sits on it */
+.tssec{display:grid;gap:18px;min-width:0}
+.tssec>*{min-width:0}
+.tsh3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 26px;margin-bottom:-4px}
+.tsh3 h3{margin:0;font:700 21px/1.15 var(--display);letter-spacing:-.012em}
+.tsh3 .legend{margin:0}
+.legend .ts-dot{width:12px;height:12px;border-radius:50%;background:var(--ink);vertical-align:-1.5px}
+.legend .ts-tk{width:2px;height:11px;border-radius:1px;background:var(--faint);vertical-align:-1px}
+.legend .ts-av{width:1.5px;height:17px;border-radius:0;background:var(--muted);vertical-align:-4px}
+:is(.legend,.sc-leg) .ts-sq{display:inline-block;width:12px;height:12px;margin-right:7px;border-radius:3px;vertical-align:-1.5px;background:var(--good)}
+:is(.legend,.sc-leg) .ts-sq.bd{background:var(--bad)}
+.sc-leg .ts-sq{opacity:.42}
+.legend .rkp{margin-right:8px}
+.tsh h4{margin:0;font:700 17px/1.2 var(--display);letter-spacing:-.005em}
+.tsh h4+p{margin:4px 0 0;color:var(--muted);font:400 13px/1.4 var(--body)}
+.tsh h5{margin:0;font:700 14.5px/1.2 var(--display)}
+.tsc-h{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 20px}
+.tsc-h>div:first-child{flex:1 1 190px;min-width:0}
+.tsc-h .legend{margin:0;padding-top:2px}
+.tsh .card{gap:18px}
+.tsc2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 44px}
+.tsc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 44px}
+/* headline numbers at the left, the detail beside them */
+.tscs{display:grid;grid-template-columns:236px minmax(0,1fr);gap:26px 48px;align-items:start}
+.tscs>.tsks.n2{grid-template-columns:minmax(0,1fr);gap:30px}
+.tscv{display:grid;gap:30px;min-width:0}
+/* a rank among the ten: green top three, coral bottom three */
+.rkp{display:inline-block;min-width:40px;padding:4px 6px;border-radius:7px;background:var(--soft);color:var(--muted);font:650 12.5px/1.15 var(--body);text-align:center;white-space:nowrap}
+.rkp.hi{background:var(--good-bg);color:var(--good-ink)}
+.rkp.lo{background:var(--bad-bg);color:var(--bad-ink)}
+/* a headline number */
+.tsks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 34px;align-content:start}
+.tsks.n3{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.tsks:is(.n2,.n22){grid-template-columns:repeat(2,minmax(0,1fr))}
+.tsk{display:flex;flex-direction:column;min-width:0}
+.tsk .k{flex:1 0 auto;font:600 14px/1.25 var(--body)}
+.tsk .k small{display:block;margin-top:3px;color:var(--muted);font-size:12.5px;font-weight:400;line-height:1.35}
+.tsk .vr{display:flex;align-items:center;gap:11px;margin:11px 0 7px}
+.tsk .vr b{font:700 semi-condensed 34px/1 var(--display);letter-spacing:-.015em}
+.tsk .a{margin-top:6px;color:var(--muted);font-size:12.5px;line-height:1.3}
+/* stats one to a row: what it is, where it sits, the number, the league's, the rank */
+.srs{container:srs/inline-size;min-width:0;margin-bottom:-7px}
+.sr{display:grid;grid-template-columns:minmax(0,212px) minmax(50px,1fr) 56px 70px 42px;gap:0 14px;align-items:center;min-height:52px;padding:7px 0;border-top:1px solid var(--line-soft)}
+.sr .l{font-weight:600;line-height:1.25}
+.sr .l small{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;font-weight:400}
+.sr :is(.v,.a,.r){text-align:right;white-space:nowrap}
+.sr .v{font-weight:700;font-size:15.5px}
+.sr .a{color:var(--muted);font-size:13.5px}
+.sr.hd{align-items:end;min-height:0;padding:0 0 9px;border-top:0}
+.sr.hd .l{grid-column:1/3}
+.sr.hd :is(.v,.a,.r){color:var(--muted);font:600 12.5px/1.2 var(--body)}
+/* in a narrow column: the name over its strip, the league's number under the club's */
+@container srs (max-width:480px){
+  .sr{grid-template-columns:minmax(0,108px) minmax(0,1fr) 62px 42px;gap:0 12px;padding:6px 0 5px}
+  .sr .l{display:contents}.sr .l>span{grid-area:1/1/2/3;align-self:end}.sr .l small{grid-area:2/1;margin:0;align-self:center}
+  .sr .s{grid-area:2/2;margin-block:-1px}.sr .r{grid-area:1/4/3/5}
+  .sr .v{grid-area:1/3;align-self:end}.sr .a{grid-area:2/3;font-size:12.5px}
+  .sr .ww{display:none}
+  .sr.hd{grid-template-rows:1fr auto}.sr.hd .l{display:block;grid-area:1/1/3/3}.sr.hd .a{font-size:11.5px}.sr.hd .r{align-self:end}
+}
+@container srs (max-width:340px){.sr{grid-template-columns:minmax(0,98px) minmax(0,1fr) 62px 40px;gap:0 9px}}
+@container srs (max-width:280px){.sr .s{display:none}.sr .l small{grid-column:1/3}}
+/* kinds of shot or possession one to a row: how often, then how well */
+.tmxs{container:tmxs/inline-size;min-width:0;margin-bottom:-7px}
+.tmx{display:grid;grid-template-columns:minmax(0,150px) minmax(40px,1fr) 56px 70px minmax(40px,1fr) 56px 70px 42px;gap:0 14px;align-items:center;min-height:48px;padding:6px 0;border-top:1px solid var(--line-soft)}
+.tmx .l{font-weight:600;line-height:1.25}
+.tmx .l small{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;font-weight:400}
+.tmx :is(.v,.a,.r){text-align:right;white-space:nowrap}
+.tmx .v{font-weight:700;font-size:15.5px}
+.tmx .a{color:var(--muted);font-size:13.5px}
+.tmx .g2{padding-left:16px}
+.tmx.qt :is(.l,.v){color:var(--muted);font-weight:600}
+.tmx.qt .v{font-size:14px}
+.tmx.hd{min-height:0;padding:0 0 9px;border-top:0;align-items:end}
+.tmx.hd>*{color:var(--muted);font:600 12.5px/1.2 var(--body)}
+.tmx.hd :is(.l,.g b){color:var(--ink);font:700 14.5px/1.2 var(--display)}
+.bul{position:relative;display:block;height:10px;border-radius:3px;background:var(--soft)}
+.bul i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:rgb(var(--heat)/.75)}
+.bul u{position:absolute;top:-5px;bottom:-5px;width:1.5px;margin-left:-.75px;background:var(--muted)}
+.wn{display:none}
+@container tmxs (max-width:760px){
+  .tmx{grid-template-columns:minmax(0,1.5fr) minmax(36px,1fr) 62px minmax(44px,1fr) 62px 42px;gap:0 12px}
+  .tmx .l{grid-area:1/1/3/2}.tmx .g1{grid-area:1/2/3/3}.tmx .g2{grid-area:1/4/3/5;padding-left:10px}.tmx .r{grid-area:1/6/3/7}
+  .tmx .v1{grid-area:1/3}.tmx .a1{grid-area:2/3}.tmx .v2{grid-area:1/5}.tmx .a2{grid-area:2/5}
+  .tmx .v{align-self:end}.tmx .a{align-self:start;font-size:12.5px}
+  .tmx.hd .a{font-size:11.5px}.tmx.hd :is(.l,.g b){font-size:13.5px}
+}
+@container tmxs (max-width:480px){
+  .tmx{grid-template-columns:60px minmax(24px,1fr) 62px 62px 42px;gap:0 10px;padding:6px 0}
+  .tmx .l{display:contents}.tmx .l>span{grid-area:1/1/2/3}.tmx .l small{grid-area:2/1;margin:0}
+  .tmx .g1{grid-area:2/2}.tmx .v1{grid-area:1/3}.tmx .a1{grid-area:2/3}.tmx .v2{grid-area:1/4}.tmx .a2{grid-area:2/4}.tmx .r{grid-area:1/5/3/6}
+  .tmx .g2{display:none}.bul{height:7px}.bul u{top:-3px;bottom:-3px}
+  .tmx.hd .l>span{grid-area:1/1/3/3;align-self:end}.tmx.hd .g1{grid-area:1/3;text-align:right}.tmx.hd .g2{display:block;grid-area:1/4;padding:0;text-align:right}.tmx.hd .v{display:none}
+  .tmx.hd .g b{font-size:13px}
+  .tmxs .ww{display:none}.tmxs .wn{display:inline}
+}
+@container tmxs (max-width:285px){.tmx{grid-template-columns:0 minmax(0,1fr) 58px 58px 40px;gap:0 7px}.tmx .l small{grid-column:1/3}.tmx .g1{display:none}.tmx.hd .g1{display:block}.tmx.hd .a{font-size:10.5px}}
+/* what they do best and worst */
+.tsw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 34px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line-soft)}
+.tsw h4{margin:0 0 11px;font:650 14px/1.25 var(--body);letter-spacing:0}
+.tsw h4 small{margin-left:8px;color:var(--muted);font-size:12.5px;font-weight:400}
+.tsw-c{display:flex;flex-wrap:wrap;gap:8px}
+.tsw-c button{display:inline-flex;align-items:center;gap:9px;min-height:34px;padding:0 12px 0 5px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:550 13px/1.2 var(--body);text-align:left;cursor:pointer}
+.tsw-c button:hover{border-color:var(--faint);background:var(--hover)}
+.tsw-c .rkp{min-width:36px}
+svg text.nc-c{font-weight:600;font-size:12px;fill:var(--ink)}
+/* where the shots come from */
+.tsloc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:28px 34px;align-items:start}
+.sc-sum{margin:10px 0 0;color:var(--muted);font-size:13px}
+.sc-sum span{display:inline-block;margin-right:16px}
+.sc-sum b{color:var(--ink);font-weight:700}
+.znt th{line-height:1.25}
+.znt :is(th,td) small{display:block;margin-top:1px;color:var(--muted);font-size:12px;font-weight:400}
+.znt td{height:47px;font-size:14.5px;line-height:1.25}
+.znt td.tm{font-weight:600;font-size:14px}
+.znt tbody tr:last-child td{border-bottom:0}
+/* to each section */
+.tsj{display:flex;flex-wrap:wrap;gap:8px;margin-top:-20px}
+.tsj button{min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--muted);font:600 13px/1.2 var(--body);cursor:pointer}
+.tsj button:hover{border-color:var(--faint);background:var(--hover);color:var(--ink)}
+/* every game */
+.gmt .op{display:inline-flex;align-items:center;gap:8px}
+.gmt .op>i{width:16px;color:var(--muted);font-style:normal}
+.gmt td.rs{font-weight:600}
+.gmt .rkp{min-width:26px;margin-right:8px}
+@container view (max-width:1000px){.tsks.n3 .vr{gap:8px}.tsks.n3 .vr b{font-size:27px}.tsc3{grid-template-columns:minmax(0,1fr)}.tscs{grid-template-columns:minmax(0,1fr)}.tscs>.tsks.n2{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 34px}}
+@container view (max-width:900px){.tsh .grid2,.tsc2,.tsloc{grid-template-columns:minmax(0,1fr)}}
+@container view (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}
+  .tsks.n4{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 24px}.tsw{grid-template-columns:minmax(0,1fr)}.gmt .lg{display:none}.gmt .sh{display:inline}}
+/* on a phone the headline numbers inside a card are rows too */
+@container view (max-width:560px){
+  .tsh{gap:32px}.tsj{gap:6px;margin-top:-18px}.tsj button{flex:1 0 auto;padding:0 6px;font-size:12.5px}.sc-sum{font-size:12.5px}.sc-sum span{margin-right:11px}.tssec{gap:14px}.tsh .card{gap:16px}
+  .tsh .team-head h2 img.logo,.tsh .team-head h2 .code{width:52px;height:39px;line-height:39px}
+  .tsh .team-head h2 small{font-size:13px}
+  .tsk .vr b{font-size:30px}
+  .tsks:not(.n4),.tscs>.tsks.n2{grid-template-columns:minmax(0,1fr);gap:0}
+  .tsks:not(.n4) .tsk{display:grid;grid-template-columns:minmax(0,116px) minmax(0,1fr) 112px;gap:3px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line-soft)}
+  .tsks:not(.n4) .k{display:contents}.tsks:not(.n4) .k>span{grid-area:1/1/2/3}.tsks:not(.n4) .k small{grid-area:2/1;margin:0}.tsks:not(.n4) .ww{display:none}
+  .tsks:not(.n4) .strip{grid-area:2/2}
+  .tsks:not(.n4) .vr{grid-area:1/3;justify-content:flex-end;margin:0;gap:12px}.tsks:not(.n4) .vr b{font-size:22px}
+  .tsks:not(.n4) .a{grid-area:2/3;margin:0;text-align:right}
+  .znt .ww{display:none}.znt .wn{display:inline}
+  .zones .znt :is(th,td){padding-inline:4px}.zones .znt tr>:first-child{padding-left:0}.zones .znt tr>:last-child{padding-right:0}.znt th{font-size:12px}.znt td{font-size:13.5px}.znt td.tm{font-size:13.5px;white-space:normal}.znt :is(th,td) small{font-size:11.5px}.znt th:nth-child(5) small{white-space:normal}
+}
+@container view (max-width:330px){.tsks.n4 .vr{gap:8px}.tsks.n4 .vr b{font-size:26px}.tsks:not(.n4) .strip{display:none}.tsks:not(.n4) .k small{grid-column:1/3}}
 
 /* ---- shot charts ---- */
 .sc-wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:26px;align-items:start}
@@ -471,7 +604,7 @@ svg.court{display:block;border-radius:10px}
 :is(div,article):has(>svg.court){container:court/inline-size}
 @container court (max-width:430px){.zg{transform:scale(1.32)}}
 /* the team sheet's zones, beside the court */
-.zones{--pad:0px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.zones{--pad:0px;display:flex;flex-direction:column;gap:22px;min-width:0}
 .zones table th,.zones table td{padding-inline:6px}
 .zones table>*>tr>:first-child{padding-left:0}.zones table>*>tr>:last-child{padding-right:0}
 :is(.sc-wrap,.zones) table th{white-space:normal}
@@ -1101,7 +1234,6 @@ footer .fblock span{break-inside:avoid}
   .team-head{margin-bottom:14px}
   .team-head h2{font-size:20px}
   .team-head h2 img.logo,.team-head h2 .code{width:42px;height:32px;line-height:32px}
-  .kpi .v{font-size:30px}
   .notes{padding:6px 2px 4px 6px}
   .sech{margin:24px 0 10px}
   .rng,.cb{display:none}.bn{min-width:0}
@@ -1375,8 +1507,6 @@ let FOLD={};try{const o=JSON.parse(localStorage.getItem("nbl27-fold")||"{}");if(
 const fold=(k,title,html)=>`<details class="fold" data-fold="${k}"${FOLD[k]?" open":""}><summary>${title}</summary><div class="notes">${html}</div></details>`;
 document.querySelectorAll("details[data-fold]").forEach(d=>{if(FOLD[d.dataset.fold])d.open=true});
 document.addEventListener("toggle",e=>{const k=e.target.dataset?.fold;if(!k)return;const v=e.target.open?1:0;if((FOLD[k]||0)===v)return;FOLD[k]=v;try{localStorage.setItem("nbl27-fold",JSON.stringify(FOLD))}catch(x){}},true);
-// ten segments, one per club: the lit one is where this club ranks (first = best, or most)
-const r10=(rk,n,cls)=>rk==null?"":`<span class="r10" style="--n:${n}" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i${i+1===rk?` class="on ${cls||""}"`:""}></i>`).join("")}</span>`;
 let GAMES=[],META=null,ROWS=[],LG=null,sortKey="net",sortDir=-1,current="ADL";
 // column choosers for the League Table (hidden columns per table view) and Team stats (this browser only)
 let lgOpen=false,lghide={},tsOpen=false,tshide=new Set();
@@ -1714,27 +1844,94 @@ function renderTeamStats(){
   el.querySelectorAll("td.tm button").forEach(b=>b.onclick=()=>{current=b.dataset.team;show("team")});
 }
 
-// a headline number with its rank among the ten clubs, drawn and written
-function kpi(k,l,txt,name,avg){const rk=rankOf(k,name),n=ROWS.length,neu=(ALLCOLS.find(c=>c.k===k)||{}).better===0;
-  return `<div class="kpi"><span class="k">${l}</span><span class="v">${txt}</span>${r10(rk,n,neu||rk==null?"":rk<=3?"top":rk>n-3?"bot":"")}<span class="r">${rkBadge(k,name)}${avg!=null?` · League Ave ${avg}`:""}</span></div>`}
-function rkBadge(k,name){const rk=rankOf(k,name),n=ROWS.length;if(rk==null)return "";const neu=((typeof ALLCOLS!=="undefined"?ALLCOLS:COLS).find(c=>c.k===k)||{}).better===0;return `<span class="rk ${neu?'':rk<=3?'top':rk>n-3?'bot':''}">${ordinal(rk)}</span>`}
 function ordinal(n){const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 
-// one stat a row: every club as a tick on the league's own range, this club as the dot, the league average as the tall
-// line; the better end is always on the right
-function ffRows(r,list){
-  return list.map(([k,label,hint,better])=>{
-    const v=r[k],a=LG[k],V=ROWS.map(x=>x[k]).filter(x=>x!=null&&isFinite(x)),lo=Math.min(...V,a),hi=Math.max(...V,a),dir=better===-1?-1:1;
-    const x=q=>{const f=hi>lo?(q-lo)/(hi-lo):.5;return (100*(dir>0?f:1-f)).toFixed(1)};
-    const rk=rankOf(k,r.name),neu=(ALLCOLS.find(c=>c.k===k)||{}).better===0,cls=neu||rk==null?"":rk<=3?"top":rk>V.length-3?"bot":"";
-    return `<div class="lab">${label}<small>${hint}</small></div>
-      <div class="strip" title="${label} ${pct(v)}: ${rk==null?"":ordinal(rk)+" of "+V.length+" · "}league average ${pct(a)} · range ${pct(lo)} to ${pct(hi)}">${ROWS.filter(q=>q.name!==r.name&&q[k]!=null).map(q=>`<i style="left:${x(q[k])}%"></i>`).join("")}<u style="left:${x(a)}%"></u><b class="${cls}" style="left:${x(v)}%"></b></div>
-      <div class="num">${pct(v)}</div><div>${rkBadge(k,r.name)}</div>`}).join("");
+// ---- Team sheet: one way to read every number ----
+// a plain name with the stat behind it, then every club as a tick on the league's own range with this club as the dot,
+// the number, the league average (the tall line) and the rank. The end that ranks first is always on the right: the better
+// one or, where neither is better (pace, where the shots come from), the larger
+const tsPc=v=>v==null||!isFinite(v)?"–":pct(v)+"%";
+// key: [name, the stat, more on it where there's room, how it's written]
+const TSM={
+  net:["Net rating","point difference per 100 possessions","",sgn],ortg:["Offensive rating","points scored per 100 possessions","",f1],
+  drtg:["Defensive rating","points allowed per 100 possessions","",f1],pace:["Pace","possessions per 40 minutes","",f1],
+  efg:["Shooting","eFG%",", threes count extra",tsPc],tov:["Ball security","TOV%",", turnovers per 100 plays",tsPc],
+  orb:["Offensive rebounding","OREB%",", of their own misses",tsPc],ftr:["Getting to the line","FT rate",", free throws per 100 shots",pct],
+  oefg:["Shot defence","Opp eFG%","",tsPc],otov:["Forcing turnovers","Opp TOV%","",tsPc],
+  drb:["Defensive rebounding","DREB%",", of opponents' misses",tsPc],oftr:["Not fouling","Opp FT rate","",pct],
+  ts:["True shooting","TS%",", free throws included",tsPc],tpar:["Threes taken","3PA rate",", share of shots",tsPc],tpp:["Three-point shooting","3P%","",tsPc],
+  astr:["Assisted baskets","AST/FGM",", share of makes",tsPc],stl:["Steals","STL%",", of opponents' possessions",tsPc],blk:["Blocks","BLK%",", of opponents' twos",tsPc],
+  sefg:["Shooting","eFG%","",tsPc],xefg:["Quality of looks","xeFG%",", at League Ave accuracy",tsPc],smk:["Shot-making","eFG% − xeFG%","",v=>ppt(v)],
+  rim:["At the rim","share of shots","",tsPc],pmid:["Mid-range","share of shots","",tsPc],c3r:["Corner threes","share of shots","",tsPc],ab3r:["Above-the-break threes","share of shots","",tsPc],
+  osefg:["Shooting allowed","Opp eFG%","",tsPc],oxefg:["Quality of looks allowed","Opp xeFG%","",tsPc],osmk:["Opponents' shot-making","eFG% − xeFG%","",v=>ppt(v)],
+  orim:["At the rim","share of shots",", fewer is better",tsPc],opmid:["Mid-range","share of shots",", more is better",tsPc],oc3r:["Corner threes","share of shots",", fewer is better",tsPc],oab3r:["Above-the-break threes","share of shots","",tsPc],
+  trpg:["Points a game","on the break","",f1],trfreq:["How often","% of possessions","",tsPc],trppp:["Points per possession","on the break","",v=>f2(v)],
+  scpg:["Points a game","second chances","",f1],scppp:["Points per chance","after an OREB","",v=>f2(v)],potpg:["Points a game","off turnovers","",f1],
+  otrpg:["Points allowed a game","on the break","",f1],otrfreq:["How often","% of possessions","",tsPc],otrppp:["Points allowed per possession","on the break","",v=>f2(v)],
+  oscpg:["Points allowed a game","second chances","",f1],oscppp:["Points allowed per chance","after an OREB","",v=>f2(v)],opotpg:["Points allowed a game","off turnovers","",f1],
+  cwp:["Record","in clutch games","",(v,x)=>x&&x.cg?`${x.cw}–${x.cl}`:"–"],cnet:["Net rating","per 100 possessions","",sgn],cpm:["Plus-minus","point difference","",sgn0],cmin:["Minutes","of clutch time","",f1],
+  cortg:["Offence","ORtg",", points per 100 possessions",f1],cdrtg:["Defence","DRtg",", points allowed per 100",f1],cefg:["Shooting","eFG%","",tsPc],ctov:["Ball security","TOV%","",tsPc],cftr:["Getting to the line","FT rate","",pct],
+  pitp:["Points in the paint","a game","",f1],opitp:["Allowed in the paint","points a game","",f1],pshare:["Share from the paint","of all their points","",tsPc],
+  yod:["Threes off the dribble","share of threes","",tsPc],yrim:["Drives, layups and dunks","share of shots","",tsPc],oyod:["Threes off the dribble","share of threes","",tsPc],oyrim:["Drives, layups and dunks","share of shots","",tsPc],
+  bsec:["Seconds to first shot or turnover","average possession",", 1st is quickest",f1],obsec:["Opponents' seconds","average possession",", 1st is quickest",f1]
+};
+const tsDef=k=>ALLCOLS.find(c=>c.k===k)||{better:1};
+// top three, bottom three or neither of the clubs with a number (neither, too, where no end is better)
+const tsEnd=(k,rk)=>tsDef(k).better===0||rk==null?"":rk<=3?"hi":rk>ROWS.length-3?"lo":"";
+function rkPill(k,name){const rk=rankOf(k,name);return rk==null?"":`<span class="rkp ${tsEnd(k,rk)}">${ordinal(rk)}</span>`}
+function tsStrip(r,k,name,f){
+  const v=r[k],a=LG[k],ok=x=>x!=null&&isFinite(x),V=ROWS.map(x=>x[k]).filter(ok),d=tsDef(k),flip=d.better===-1||!!d.asc;
+  if(!ok(v)||!V.length)return `<div class="strip" aria-hidden="true"></div>`;
+  const all=ok(a)?V.concat(a):V,lo=Math.min(...all),hi=Math.max(...all);
+  const x=q=>{const p=hi>lo?(q-lo)/(hi-lo):.5;return (100*(flip?1-p:p)).toFixed(1)};
+  const rk=rankOf(k,r.name),e=tsEnd(k,rk),rec=k==="cwp";   // a record has no average or range of its own
+  const tip=`${name} ${f(v,r)}: ${ordinal(rk)} of ${V.length}${ok(a)&&!rec?` · League Ave ${f(a,LG)}`:""}${rec?"":` · range ${f(Math.min(...V))} to ${f(Math.max(...V))}`}`;
+  return `<div class="strip" title="${tip}">${ROWS.filter(q=>q.name!==r.name&&ok(q[k])).map(q=>`<i style="left:${x(q[k])}%"></i>`).join("")}${ok(a)?`<u style="left:${x(a)}%"></u>`:""}<b class="${e==="hi"?"top":e==="lo"?"bot":""}" style="left:${x(v)}%"></b></div>`;
+}
+const tsName=(n,w,m="")=>`<span>${n}</span>${w?`<small>${w}${m?`<span class="ww">${m}</span>`:""}</small>`:""}`;
+// stats one to a row, under a heading row: head = what stands at its left
+function tsRows(r,keys,head=""){
+  return `<div class="srs" role="table"><div class="sr hd" role="row"><div class="l" role="columnheader">${head}</div><span class="v" role="columnheader">${TEAMS[r.name]?.c||""}</span><span class="a" role="columnheader">League Ave</span><span class="r" role="columnheader">Rank</span></div>${
+    keys.map(k=>{const [n,w,m,f]=TSM[k];return `<div class="sr" role="row" data-k="${k}"><div class="l" role="rowheader">${tsName(n,w,m)}</div><div class="s" role="presentation">${tsStrip(r,k,n,f)}</div><div class="v" role="cell">${f(r[k],r)}</div><div class="a" role="cell">${f(LG[k],LG)}</div><div class="r" role="cell">${rkPill(k,r.name)}</div></div>`}).join("")}</div>`;
+}
+// a headline number: its name, the number and rank, where that sits, the league average
+function tsTile(r,k){const [n,w,m,f]=TSM[k],a=LG[k];
+  return `<div class="tsk" data-k="${k}"><div class="k">${tsName(n,w,m)}</div><div class="vr"><b>${f(r[k],r)}</b>${rkPill(k,r.name)}</div>${tsStrip(r,k,n,f)}<div class="a">${a!=null&&k!=="cwp"?`League Ave ${f(a,LG)}`:"&nbsp;"}</div></div>`}
+const tsTiles=(r,keys,cls="")=>`<div class="tsks ${cls}">${keys.map(k=>tsTile(r,k)).join("")}</div>`;
+// kinds of shot or possession one to a row: how often (the bar, the league's share its tick), then how well, against every
+// club. rows = {n: name, sub, s: share, ls: the league's, v: how well, lv: the league's, k: its key (none = no rank), q: quiet}
+function tsMix(r,first,[often,often1],[well,well1],f,rows){
+  const c=TEAMS[r.name]?.c||"",mx=Math.max(...rows.filter(x=>x.s<1).flatMap(x=>[x.s||0,x.ls||0]),.01),two=(a,b)=>`<b><span class="ww">${a}</span><span class="wn">${b}</span></b>`;
+  return `<div class="tmxs" role="table"><div class="tmx hd" role="row"><div class="l" role="columnheader"><span>${first}</span></div><span class="g g1" role="columnheader">${two(often,often1)}</span><span class="v v1" role="columnheader">${c}</span><span class="a a1" role="columnheader">League Ave</span><span class="g g2" role="columnheader">${two(well,well1)}</span><span class="v v2" role="columnheader">${c}</span><span class="a a2" role="columnheader">League Ave</span><span class="r" role="columnheader">Rank</span></div>${
+    rows.map(x=>`<div class="tmx${x.q?" qt":""}" role="row"${x.k?` data-k="${x.k}"`:""}><div class="l" role="rowheader"><span>${x.n}</span><small>${x.sub}</small></div><div class="g g1" role="presentation">${x.s<1?`<span class="bul"><i style="width:${(100*x.s/mx).toFixed(1)}%"></i><u style="left:${(100*x.ls/mx).toFixed(1)}%"></u></span>`:""}</div><div class="v v1" role="cell">${tsPc(x.s)}</div><div class="a a1" role="cell">${tsPc(x.ls)}</div><div class="g g2" role="presentation">${x.k?tsStrip(r,x.k,x.n,f):""}</div><div class="v v2" role="cell">${f(x.v)}</div><div class="a a2" role="cell">${f(x.lv)}</div><div class="r" role="cell">${x.k?rkPill(x.k,r.name):""}</div></div>`).join("")}</div>`;
+}
+// shots by type or by time, as tsMix rows: Z and L = the tallies (tallyT) of the team (or its opponents) and of the league
+function tsShots(kind,Z,L,p){
+  const ty=kind==="type",val=x=>x&&x.a?(ty?x.m/x.a:x.p/2/x.a):null,names=ty?STYPE.concat("Other"):STIME.concat("Time not known");
+  const cell=(T,i)=>!ty?T.t[i]:i===7?{m:T.y[7].m+T.y[8].m,a:T.y[7].a+T.y[8].a}:T.y[i];
+  return names.map((n,i)=>{const z=cell(Z,i),l=cell(L,i),end=i===names.length-1;if(end&&!z.a)return null;
+    return {n,sub:`${z.m}/${z.a}`,s:z.a/Z.a,ls:l.a/L.a,v:val(z),lv:val(l),k:end||!z.a?null:ty?`${p}y${i}f`:`${p}t${i}e`,q:end}}).filter(Boolean)
+    .concat({n:"All shots",sub:`${Z.m}/${Z.a}`,s:1,ls:1,v:ty?Z.m/Z.a:Z.p/2/Z.a,lv:ty?L.m/L.a:L.p/2/L.a,k:null,q:1});
+}
+const tsSeg=(at,on,lab)=>`<div class="seg" role="group" aria-label="${lab}"><button class="chip" data-${at}="own" aria-pressed="${on!=="opp"}">Team</button><button class="chip" data-${at}="opp" aria-pressed="${on==="opp"}">Opposition</button></div>`;
+const tsT=(t,w)=>`<h4>${t}</h4><p>${w}</p>`,tsHead=(t,w,side="")=>`<div class="tsc-h"><div>${tsT(t,w)}</div>${side}</div>`;
+// what the club does best and worst: up to six of its top-three and its bottom-three ranks, the furthest out first, each a
+// way to its section
+const TSSW=[["ortg","Offence","ff"],["drtg","Defence","ff"],["efg","Shooting","ff"],["oefg","Shot defence","ff"],["tov","Ball security","ff"],["otov","Forcing turnovers","ff"],
+  ["orb","Offensive rebounding","ff"],["drb","Defensive rebounding","ff"],["ftr","Getting to the line","ff"],["oftr","Not fouling","ff"],["tpp","Three-point shooting","form"],["astr","Assisted baskets","form"],
+  ["pitp","Points in the paint","shots"],["opitp","Paint defence","shots"],["stl","Steals","form"],["blk","Blocks","form"],["trpg","Transition scoring","sit"],["otrpg","Transition defence","sit"],
+  ["scpg","Second-chance points","sit"],["oscpg","Stopping second chances","sit"],["potpg","Points off turnovers","sit"],["opotpg","Defence after turnovers","sit"],["cnet","Clutch","clutch"]];
+function tsSides(r){
+  const L=TSSW.map(([k,n,to],i)=>({k,n,to,i,rk:rankOf(k,r.name)})).filter(x=>x.rk!=null&&r[x.k]!=null),N=ROWS.length;
+  const col=(t,w,X)=>`<div><h4>${t}<small>${w}</small></h4><div class="tsw-c">${X.length?X.slice(0,6).map(x=>`<button type="button" data-tsto="${x.to}"><span class="rkp ${tsEnd(x.k,x.rk)}">${ordinal(x.rk)}</span>${x.n}</button>`).join(""):`<span class="mut">None</span>`}</div></div>`;
+  return `<div class="tsw">${col("Strengths","their best ranks",L.filter(x=>x.rk<=3).sort((a,b)=>a.rk-b.rk||a.i-b.i))}${col("Weaknesses","their worst ranks",L.filter(x=>x.rk>N-3).sort((a,b)=>b.rk-a.rk||a.i-b.i))}</div>`;
 }
 
-function netChart(log){
-  const box=document.getElementById("team")?.clientWidth||1100,W=Math.max(280,Math.round(box>760?(box-18)/2-42:box-30)),wide=(W-40)/log.length>=27;
-  const H=wide?276:250,pl=34,pr=4,pt=10,pb=wide?38:50;
+// every game's net rating as a bar, oldest first; where the head coach changed, a line with the two names
+function netChart(log,name){
+  const box=document.getElementById("team")?.clientWidth||1100,two=box>900,W=Math.max(280,Math.round(two?(box-18)/2-42:box-30)),wide=(W-40)/log.length>=27;
+  const E=eraOf(name)?[]:eraCoaches(name),now=E[E.length-1],at=now?.nbl27.from?log.findIndex(g=>g.date>=now.nbl27.from):-1,cut=at>0?at:0;
+  const top=cut?22:10,H=(two?322:wide?276:262)+(cut&&!two?12:0),pl=34,pr=4,pt=top,pb=wide?38:50;
   const vals=log.map(g=>g.ortg-g.drtg);const m=Math.max(10,Math.ceil(Math.max(...vals.map(Math.abs))/10)*10);
   const y=v=>pt+(H-pt-pb)*(m-v)/(2*m);const bw=(W-pl-pr)/log.length,w=Math.min(26,bw*.62);
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Net rating by game">`;
@@ -1743,18 +1940,15 @@ function netChart(log){
     s+=`<rect x="${(cx-w/2).toFixed(1)}" y="${Math.min(y0,y1).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${v>=0?'var(--good)':'var(--bad)'}" rx="${Math.min(3,h/2).toFixed(1)}"><title>${dShort(g.date)} ${g.home?'vs':'@'} ${disp(g.opp)}: ${sgn(v)}</title></rect>`;
     s+=wide?`<text x="${cx.toFixed(1)}" y="${H-pb+18}" text-anchor="middle">${o}</text><text x="${cx.toFixed(1)}" y="${H-pb+32}" text-anchor="middle">${g.home?"H":"A"}</text>`
       :`<text transform="translate(${(cx+4).toFixed(1)},${H-pb+8}) rotate(-90)" text-anchor="end">${g.home?"v":"@"} ${o}</text>`});
+  if(cut){const x=pl+cut*bw,last=c=>c.name.split(" ").slice(-1)[0],room=W-pr-x;
+    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="6" y2="${H-pb}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 4"/><text class="nc-c" x="${(x-7).toFixed(1)}" y="13" text-anchor="end">${last(E[E.length-2])}</text>`+
+      (room>=50?`<text class="nc-c" ${room>70?`x="${(x+7).toFixed(1)}"`:`x="${W-1}" text-anchor="end"`} y="13">${last(now)}</text>`:"")}
   return s+"</svg>";
 }
 
-function shotSection(name){
-  const t=SZ[name];
-  if(!t||!SZLG)return `<div class="panel card"><h3>Shot locations</h3><p class="note">${SHOTMETA?.error?"Shot data isn't available right now: "+SHOTMETA.error:"Shot-location data is loading for this season's games. Points by zone will appear here once it's in."}</p></div>`;
-  const g=t.g,lg=SZLG,zpts=(z,k,v)=>v*z[k].m;
-  const tot=z=>ZONES.reduce((s,[k,,v])=>s+v*z[k].m,0)+2*z.unk.m;
-  const T=tot(t.own),LT=tot(lg.own);
-  const fga=z=>ZONES.filter(([k])=>k!=="ft").reduce((s,[k])=>s+z[k].a,0)+z.unk.a;
-  const share=k=>zpts(t.own,k,ZONES.find(z=>z[0]===k)[2])/T;
-  const lshare=k=>zpts(lg.own,k,ZONES.find(z=>z[0]===k)[2])/LT;
+// the court by zone alone, for the moment before the shot log has loaded
+function shotZones(t,g,lg,share,lshare){
+  const zpts=(z,k,v)=>v*z[k].m;
   // court drawing in feet ×10 (FIBA half court, baseline at top)
   const S=10,W=49.2,bx=24.6,by=5.17,R=22.15,cx=2.95;
   const Z=shotMode==="opp"?t.opp:t.own,lfgz=k=>lg.own[k].a?lg.own[k].m/lg.own[k].a:0;
@@ -1762,7 +1956,7 @@ function shotSection(name){
   const lab=(x,y,k,rot)=>{const v=ZONES.find(z=>z[0]===k);const p=zpts(Z,k,v[2])/g;
     return `<g transform="translate(${x*S},${y*S})${rot?" rotate(-90)":""}"><text text-anchor="middle" class="zl" y="-2">${f1(p)}</text><text text-anchor="middle" class="zs" y="11">${pct(Z[k].a?Z[k].m/Z[k].a:null)}%</text></g>`};
   const arc=`M${cx*S},0 L${cx*S},${9.81*S} A${R*S},${R*S} 0 0 0 ${(W-cx)*S},${9.81*S} L${(W-cx)*S},0 Z`;
-  const svg=`<svg viewBox="-2 -2 ${W*S+4} ${33*S+4}" width="100%" class="court" role="img" aria-label="Points per game by court zone">
+  return `<svg viewBox="-2 -2 ${W*S+4} ${33*S+4}" width="100%" class="court" role="img" aria-label="Points per game by court zone">
     <rect x="0" y="0" width="${W*S}" height="${33*S}" fill="var(--soft)"/>
     <rect x="0" y="0" width="${W*S}" height="${33*S}" ${fillFor("ab3")}/>
     <rect x="0" y="0" width="${cx*S}" height="${9.81*S}" fill="var(--panel)"/><rect x="${(W-cx)*S}" y="0" width="${cx*S}" height="${9.81*S}" fill="var(--panel)"/>
@@ -1780,27 +1974,36 @@ function shotSection(name){
     </g>
     ${lab(bx,by+2.75,"ra")}${lab(bx,14.2,"paint")}${lab(bx,24.5,"mid")}${lab(bx,30.8,"ab3")}${lab(cx/2,5.6,"c3",1)}${lab(W-cx/2,5.6,"c3",1)}
   </svg>`;
-  const rows=ZONES.map(([k,l,v])=>{const o=t.own[k],p=t.opp[k];const isFt=k==="ft";
-    return `<tr><td class="tm">${l}</td><td>${f1(o.a/g)}</td><td>${isFt?"–":pct(o.a/fga(t.own))}</td><td>${pct(o.a?o.m/o.a:null)}</td><td><b>${f1(v*o.m/g)}</b></td><td>${pct(share(k))}</td><td>${pct(lshare(k))}</td><td>${f1(v*p.m/g)}</td><td>${pct(p.a?p.m/p.a:null)}</td></tr>`}).join("");
+}
+function shotSection(name){
+  const t=SZ[name],opp=shotMode==="opp",seg=tsSeg("sm",shotMode,"Whose shots");
+  if(!t||!SZLG)return `<div class="panel card"><h4>Shot locations</h4><p class="note">${SHOTMETA?.error?"Shot data isn't available right now: "+SHOTMETA.error:"Shot-location data is loading for this season's games. Points by zone will appear here once it's in."}</p></div>`;
+  const g=t.g,lg=SZLG,zpts=(z,k,v)=>v*z[k].m;
+  const tot=z=>ZONES.reduce((s,[k,,v])=>s+v*z[k].m,0)+2*z.unk.m;
+  const T=tot(t.own),LT=tot(lg.own);
+  const fga=z=>ZONES.filter(([k])=>k!=="ft").reduce((s,[k])=>s+z[k].a,0)+z.unk.a;
+  const share=k=>zpts(t.own,k,ZONES.find(z=>z[0]===k)[2])/T;
+  const lshare=k=>zpts(lg.own,k,ZONES.find(z=>z[0]===k)[2])/LT;
   const r=ROWS.find(x=>x.name===name);
-  // the court: every shot, made or missed, as on Players > Shot chart (opponents' shots against them in Opponents);
-  // the zone picture above stands in until the player shot log has loaded
-  const opp=shotMode==="opp",sc=PSHOTS.length?shotChartParts(name,null,opp,eraKeep(name)):null;
+  // the court: every shot, made or missed, as on Players > Shot chart (opponents' shots against them in Opposition); the
+  // zone picture stands in until the player shot log has loaded
+  const sc=PSHOTS.length?shotChartParts(name,null,opp,eraKeep(name),null,{plate:1}):null;
+  const key=(c,l)=>`<span><i class="ts-sq ${c}"></i>${l}</span>`;
   const court=sc?`${sc.svg}
-        <div class="sc-leg" style="margin-top:8px"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" class="mk"/></svg> Made</span><span><svg width="12" height="12"><path d="M2,2l8,8m0,-8l-8,8" stroke="var(--miss)" stroke-width="2"/></svg> Missed</span><span>${gms(sc.games)} · ${sc.fga} ${opp?"opp ":""}FGA · ${pct(sc.fga?sc.fgm/sc.fga:null)} FG% · ${pct(sc.efg)} eFG%</span></div>`:svg;
-  const intro=sc?(opp?"Every shot opponents have taken against them. Each zone: opponent FG% and makes/attempts, with the zone's share of all their shots at the bottom of the zone (% of shots). Shading: opponent FG% vs League Ave (green = held below).":"Every shot they've taken. Each zone: FG% and makes/attempts, with the zone's share of all their shots at the bottom of the zone (% of shots). Shading: FG% vs League Ave (green better).")
-    :(opp?"Points per game and FG% the defence allows in each zone. Shading: opponent FG% vs League Ave (green = holds them below).":"Points per game and FG% in each zone. Shading: share of points from the zone vs League Ave.");
-  return `<div class="panel card"><div class="card-head"><h3>Shot locations</h3><div class="seg" role="group" aria-label="Whose shots"><button class="chip" data-sm="own" aria-pressed="${!opp}">Team</button><button class="chip" data-sm="opp" aria-pressed="${opp}">Opposition</button></div></div>
-    <p class="note">${intro}</p>
+        <div class="sc-leg"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" class="mk"/></svg> Made</span><span><svg width="12" height="12"><path d="M2,2l8,8m0,-8l-8,8" stroke="var(--miss)" stroke-width="2"/></svg> Missed</span>${key("",opp?"Held below League Ave":"Above League Ave")}${key("bd",opp?"Above League Ave":"Below League Ave")}</div>
+        <p class="sc-sum"><span><b>${sc.fga}</b> ${opp?"opponents' ":""}shots in ${gms(sc.games)}</span><span><b>${tsPc(sc.fga?sc.fgm/sc.fga:null)}</b> FG%</span><span><b>${tsPc(sc.efg)}</b> eFG%</span></p>`:shotZones(t,g,lg,share,lshare)+`<p class="sc-sum">Points a game and FG% by zone</p>`;
+  // a zone a row, each number with its partner under it
+  const two=(a,b)=>`<td><b>${a}</b><small>${b}</small></td>`,hd=(a,b)=>`<span class="ww">${a}</span><span class="wn">${b}</span>`;
+  const rows=ZONES.map(([k,l,v])=>{const o=t.own[k],p=t.opp[k];
+    return `<tr data-z="${k}"><td class="tm">${l.replace("-RA","\u2011RA")}</td>${two(f1(o.a/g),k==="ft"?"–":tsPc(o.a/fga(t.own)))}<td><b>${tsPc(o.a?o.m/o.a:null)}</b></td><td><b>${f1(v*o.m/g)}</b></td>${two(tsPc(share(k)),tsPc(lshare(k)))}${two(f1(v*p.m/g),tsPc(p.a?p.m/p.a:null))}</tr>`}).join("");
+  return `<div class="panel card">${tsHead("Shot locations",opp?"Where opponents shoot from against them, and how well":"Where they shoot from, and how well",seg)}
     ${SHOTBAD.length?`<p class="note cap">Games left out (incomplete shot log): ${SHOTBAD.join(", ")}</p>`:""}
-    <div class="grid2" style="align-items:start">
+    <div class="tsloc">
       <div style="min-width:0">${court}</div>
       <div class="zones">
-        <div class="kpis two">${kpi("pitp","Paint points",f1(r?.pitp),name,f1(LG.pitp))}${kpi("opitp","Opp paint points",f1(r?.opitp),name,f1(LG.opitp))}</div>
-        <p class="note" style="margin:0">${pct(r?.pshare)}% of their points come in the paint (league ${pct(LG.pshare)}%).</p>
-    <div class="scroll"><table>
-      <thead><tr><th class="tm">Zone</th><th>Att/g</th><th>% of FGA</th><th>FG%</th><th>Pts/g</th><th>% of pts</th><th>League Ave % pts</th><th>Opp pts/g</th><th>Opp FG%</th></tr></thead>
-      <tbody>${rows}</tbody></table></div>
+        ${tsTiles(r,["pitp","opitp","pshare"],"n3")}
+        <div class="scroll"><table class="znt"><thead><tr><th class="tm">Zone</th><th>${hd("Shots a game","Shots/g")}<small>${hd("share of shots","share")}</small></th><th>FG%</th><th>${hd("Points a game","Pts/g")}</th><th>${hd("Share of points","% of pts")}<small>League Ave</small></th><th>${hd("Opponents' points","Opp pts")}<small>${hd("their FG%","FG%")}</small></th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
       </div>
     </div></div>`;
 }
@@ -1824,40 +2027,39 @@ function teamSheet(name){
   const el=document.getElementById("team");
   const r=ROWS.find(x=>x.name===name);
   if(!r){el.innerHTML=`<div class="panel">${eraOf(name)?`<div class="empty"><strong>No games in this era yet</strong>Pick Overall to see the whole season.</div>`:emptyMsg()}</div>`;return}
-  const tile=(k,l,fmt)=>kpi(k,l,fmt(r[k]),r.name,fmt(LG[k]));
   // the projected final record (Projected ladder tab) and who is on the league's injury list (Injuries tab)
   const lad=ladderOf(r.name),inj=(INJ?.players||[]).filter(x=>x.team===r.name&&x.cls!=="retired");
   const injStrip=inj.length?`<div class="injstrip"><span class="k">Injury list</span>${inj.map(x=>`<span>${x.name} <span class="mut">(${x.injury||"–"}, ${x.cls==="dtd"?"day-to-day":x.cls==="season"?"season":x.ret||"TBC"})</span></span>`).join("")}<button class="linkbtn" data-goto="injuries">Injuries ›</button></div>`:"";
-  el.innerHTML=`<div class="stack">
+  const X=extrasCards(r.name),sec=(id,t,body,w="")=>`<section class="tssec" id="ts-${id}"><div class="tsh3"><h3>${t}</h3>${w}</div>${body}</section>`;
+  const res=g=>{const W=g.pts>g.opts;return `<span class="rkp ${W?"hi":"lo"}">${W?"W":"L"}</span> ${g.pts}–${g.opts}${g.ot?" OT":""}`};
+  const key=`<div class="legend"><span><i class="ts-dot"></i>${disp(r.name)}</span><span><i class="ts-tk"></i>Other clubs</span><span><i class="ts-av"></i>League Ave</span><span>Further right ranks higher</span><span><span class="rkp hi">1st</span>Top 3</span><span><span class="rkp lo">10th</span>Bottom 3</span><span><span class="rkp">5th</span>Middle, or a style stat</span></div>`;
+  el.innerHTML=`<div class="stack tsh">
   <div class="panel">
-    <div class="team-head"><h2>${code(r.name)} ${disp(r.name)}${eraTag(r.name)}</h2><span class="rec">${r.w}–${r.l} · ${gms(r.gp)} · ${f1(r.ppg)} PPG / ${f1(r.oppg)} opp${lad?`<button class="linkbtn" data-goto="ladder">Projected ${lad.proj[0]}–${lad.proj[1]} (${ordinal(lad.pos)})</button>`:""}</span></div>
-    <div class="kpis">${tile("net","Net rating",sgn)}${tile("ortg","Offensive rtg",f1)}${tile("drtg","Defensive rtg",f1)}${tile("pace","Pace",f1)}</div>
+    <div class="team-head"><h2>${code(r.name)} <span>${disp(r.name)}${eraTag(r.name)}<small><span>${r.w}–${r.l} · ${gms(r.gp)}</span><span>${f1(r.ppg)} points a game, ${f1(r.oppg)} allowed</span></small></span></h2>${lad?`<button class="linkbtn" data-goto="ladder">Projected ${lad.proj[0]}–${lad.proj[1]} (${ordinal(lad.pos)})</button>`:""}</div>
+    ${tsTiles(r,["net","ortg","drtg","pace"],"n4")}
+    ${tsSides(r)}
     ${injStrip}
   </div>
-  <div class="grid2">
-    <div class="panel card"><h3>Offence: four factors</h3><p class="note">Dot = this club, ticks = the other nine, tall line = League Ave. Right is better.</p>
-      <div class="ff">${ffRows(r,[["efg","eFG%","shooting",1],["tov","TOV%","ball security",-1],["orb","OREB%","second chances",1],["ftr","FT rate","FTA per FGA",1]])}</div></div>
-    <div class="panel card"><h3>Defence: four factors</h3><p class="note">Opponents' numbers against them. Right is better.</p>
-      <div class="ff">${ffRows(r,[["oefg","Opp eFG%","shot defence",-1],["otov","Opp TOV%","forcing turnovers",1],["drb","DREB%","finishing possessions",1],["oftr","Opp FT rate","fouling",-1]])}</div></div>
-  </div>
-  <div class="grid2">
-    <div class="panel card"><h3>Net rating by game</h3>${netChart(r.log)}</div>
-    <div class="panel card"><h3>Shooting & style</h3>
-      <div class="ff">${ffRows(r,[["ts","TS%","true shooting",1],["tpar","3PA rate","3PA per FGA",1],["tpp","3P%","from deep",1],["astr","AST/FGM","assisted makes",1],["stl","STL%","steals per poss",1],["blk","BLK%","blocks per opp 2PA",1]])}</div></div>
-  </div>
-  ${shotSection(r.name)}
-  ${extrasCards(r.name)}
-  <div class="panel scroll"><table>
-    <thead><tr><th class="tm">Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>Poss</th><th>ORtg</th><th>DRtg</th><th>Net</th><th>eFG%</th><th>Opp eFG%</th><th>Box</th></tr></thead>
-    <tbody>${r.log.slice().reverse().map(g=>{const W=g.pts>g.opts;return `<tr><td class="tm">${g.date.slice(5).split("-").reverse().join("/")}</td>
-      <td class="tl opp">${g.home?"vs":"@"} <span class="lg">${disp(g.opp)}</span><span class="sh">${TEAMS[g.opp]?.c||g.opp}</span></td>
-      <td><span class="res ${W?'W':'L'}">${W?'W':'L'}</span> ${g.pts}–${g.opts}${g.ot?" OT":""}</td>
-      <td>${f1(g.poss)}</td><td>${f1(g.ortg)}</td><td>${f1(g.drtg)}</td><td>${sgn(g.ortg-g.drtg)}</td><td>${pct(g.efg)}</td><td>${pct(g.oefg)}</td>
-      <td><a href="${g.src}" target="_blank" rel="noopener">box</a></td></tr>`}).join("")}</tbody></table></div></div>`;
-  el.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{shotMode=b.dataset.sm;renderTeam()});
-  [["ty",v=>tyMode=v],["tm",v=>tmMode=v]].forEach(([k,set])=>el.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>{set(b.dataset[k]);renderTeam();el.querySelector(`[data-${k}="${b.dataset[k]}"]`)?.focus({preventScroll:true})}));
-  el.querySelectorAll("[data-sit]").forEach(b=>b.onclick=()=>{sitMode=b.dataset.sit;renderTeam();el.querySelector(`[data-sit="${sitMode}"]`)?.focus({preventScroll:true})});
+  <nav class="tsj" aria-label="Sections of the team sheet">${[["ff","Four factors"],["form","Form"],["shots","Shooting"],["time","Tempo"],["games","Games"]].map(([k,l])=>`<button type="button" data-tsto="${k}">${l}</button>`).join("")}</nav>
+  ${sec("ff","Four factors",`<div class="grid2">
+    <div class="panel card">${tsRows(r,["efg","tov","orb","ftr"],tsT("Offence","How they score"))}</div>
+    <div class="panel card">${tsRows(r,["oefg","otov","drb","oftr"],tsT("Defence","What they make opponents do"))}</div></div>`,key)}
+  ${sec("form","Form and style",`<div class="grid2">
+    <div class="panel card">${tsHead("Game by game","Net rating: points won or lost by, per 100 possessions",`<div class="legend"><span><i class="ts-sq"></i>Won</span><span><i class="ts-sq bd"></i>Lost</span></div>`)}${netChart(r.log,r.name)}</div>
+    <div class="panel card">${tsRows(r,["ts","tpar","tpp","astr","stl","blk"],tsT("Shooting and style","How they play"))}</div></div>`)}
+  ${sec("shots","Shooting",shotSection(r.name)+X.sq+X.types)}
+  ${sec("time","Tempo and situations",X.time+`<div id="ts-sit">${X.sit}</div>`+`<div id="ts-clutch">${X.clutch}</div>`)}
+  ${sec("games","Every game",`<div class="panel scroll"><table class="gmt">
+    <thead><tr><th class="tm">Date</th><th style="text-align:left">Opponent</th><th style="text-align:left">Result</th><th>Net</th><th>ORtg</th><th>DRtg</th><th>Poss</th><th>eFG%</th><th>Opp eFG%</th><th>Box</th></tr></thead>
+    <tbody>${r.log.slice().reverse().map(g=>`<tr><td class="tm">${g.date.slice(5).split("-").reverse().join("/")}</td>
+      <td class="tl opp"><span class="op"><i>${g.home?"vs":"@"}</i>${code(g.opp)}<span class="lg">${disp(g.opp)}</span><span class="sh">${TEAMS[g.opp]?.c||g.opp}</span></span></td>
+      <td class="tl rs">${res(g)}</td><td class="${g.ortg>g.drtg?"up":"dn"}"><b>${sgn(g.ortg-g.drtg)}</b></td><td>${f1(g.ortg)}</td><td>${f1(g.drtg)}</td><td>${f1(g.poss)}</td><td>${pct(g.efg)}</td><td>${pct(g.oefg)}</td>
+      <td><a href="${g.src}" target="_blank" rel="noopener">box</a></td></tr>`).join("")}</tbody></table></div>`)}
+  </div>`;
+  const again=(a,v)=>{renderTeam();el.querySelector(`[data-${a}="${v}"]`)?.focus({preventScroll:true})};
+  [["sm",v=>shotMode=v],["ty",v=>tyMode=v],["tm",v=>tmMode=v],["sit",v=>sitMode=v]].forEach(([a,set])=>el.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>{set(b.dataset[a]);again(a,b.dataset[a])}));
   el.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{if(b.dataset.goto==="injuries"){isel=current;try{localStorage.setItem("nbl27-inj",isel)}catch(e){}}show(b.dataset.goto)});
+  el.querySelectorAll("[data-tsto]").forEach(b=>b.onclick=()=>document.getElementById("ts-"+b.dataset.tsto)?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}));
 }
 
 function emptyMsg(){return `<div class="empty"><strong>No box scores loaded yet</strong>Games appear here as the daily update adds them.</div>`}
@@ -2364,8 +2566,9 @@ function shotPool(team,pid,opp,keep){
 }
 function leagueShots(){const out=[];PSHOTS.forEach(d=>{if(!d.date||d.date<SEASON_START)return;for(const T of Object.values(d.teams||{})){if(T.ok===false)continue;for(const p of Object.values(T.p||{}))(p.s||[]).forEach(s=>out.push(s))}});return out}
 // Court drawing + zone table for one team or one player (used by Players > Shot chart, the Player cards and the team
-// sheet); opp: the shots opponents took against the team, shaded green where they shoot below the League Ave
-function shotChartParts(name,sel,opp,keep,given){
+// sheet); opp: the shots opponents took against the team, shaded green where they shoot below the League Ave; plate: each
+// zone's figures on a plate of their own, over lighter shots (the team sheet: a whole club's shots)
+function shotChartParts(name,sel,opp,keep,given,{plate}={}){
   const B=shotBasket();
   const {shots,games,bad}=given?{shots:given,games:1,bad:[]}:shotPool(name,sel||null,opp,keep);
   const Z=tally9(shots,B),L=tally9(leagueShots(),B);
@@ -2382,9 +2585,13 @@ function shotChartParts(name,sel,opp,keep,given){
   const ra=`M${(bx-4.1)*S},${(by-1.3)*S} L${(bx-4.1)*S},${by*S} A${4.1*S},${4.1*S} 0 0 0 ${(bx+4.1)*S},${by*S} L${(bx+4.1)*S},${(by-1.3)*S} Z`;
   // each zone: title (if any), FG% and makes/attempts at (x, y); the zone's share of all the shots on its own line
   // at (x, sy), the bottom of the zone, so it can't be read as a shooting percentage
-  const lab=(x,y,k,anchor,title,sy)=>`<g transform="translate(${x*S},${y*S})"><g class="zg">${title?`<text text-anchor="${anchor}" class="zq" y="-15">${title}</text>`:""}<text text-anchor="${anchor}" class="zp" y="1">${Z[k].a?pct(zfg(k))+"%":"–"}</text><text text-anchor="${anchor}" class="zq" y="15">${Z[k].m}/${Z[k].a}</text></g></g>`
+  const lab=(x,y,k,anchor,title,sy)=>plate?zlab(x,y,k,anchor,title):`<g transform="translate(${x*S},${y*S})"><g class="zg">${title?`<text text-anchor="${anchor}" class="zq" y="-15">${title}</text>`:""}<text text-anchor="${anchor}" class="zp" y="1">${Z[k].a?pct(zfg(k))+"%":"–"}</text><text text-anchor="${anchor}" class="zq" y="15">${Z[k].m}/${Z[k].a}</text></g></g>`
     +`<g transform="translate(${(x*S).toFixed(1)},${(sy*S).toFixed(1)})"><text text-anchor="${anchor}" class="zq zsh zg">${share(k)}% of shots</text></g>`;
-  const dots=shots.map(s=>{const p=toXY(s);if(!p)return "";return s[2]?`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.2" class="mk" fill-opacity=".9"/>`:`<path d="M${(p[0]-3.4).toFixed(1)},${(p[1]-3.4).toFixed(1)}l6.8,6.8m0,-6.8l-6.8,6.8" stroke="var(--miss)" stroke-width="1.7" stroke-opacity=".85"/>`}).join("");
+  // on a plate: the same lines together, the share under a rule (its words keep it from reading as a shooting percentage)
+  const zlab=(x,y,k,anchor,title)=>{const w=78,x0=anchor==="start"?-4:anchor==="end"?4-w:-w/2,t=title?-27:-15;
+    return `<g transform="translate(${x*S},${y*S})"><g class="zg"><rect class="zb" x="${x0}" y="${t}" width="${w}" height="${37-t}" rx="7"/>${title?`<text text-anchor="${anchor}" class="zq" y="-15">${title}</text>`:""}<text text-anchor="${anchor}" class="zp" y="1">${Z[k].a?pct(zfg(k))+"%":"–"}</text><text text-anchor="${anchor}" class="zq" y="15">${Z[k].m}/${Z[k].a}</text><text text-anchor="${anchor}" class="zq zbs" y="30">${share(k)}% of shots</text></g></g>`};
+  const at=plate?[7.1,14.1,21.2,30,3.7]:[by+2.4,14.6,22.6,30.4,3.2];   // rim, paint, mid-range, the three above the break, corners
+  const dots=shots.map(s=>{const p=toXY(s);if(!p)return "";return s[2]?`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.2" class="mk" fill-opacity="${plate?.55:".9"}"${plate?' stroke-opacity=".5"':""}/>`:`<path d="M${(p[0]-3.4).toFixed(1)},${(p[1]-3.4).toFixed(1)}l6.8,6.8m0,-6.8l-6.8,6.8" stroke="var(--miss)" stroke-width="1.7" stroke-opacity="${plate?.5:".85"}"/>`}).join("");
   const xl=(bx-LANE)*S,xr=(bx+LANE)*S;
   const svg=`<svg viewBox="-2 -2 ${W*S+4} ${H*S+4}" width="100%" class="court" role="img" aria-label="${opp?"Opponent shot chart":"Shot chart"}">
     <rect x="0" y="0" width="${W*S}" height="${H*S}" fill="var(--soft)"/>
@@ -2401,10 +2608,10 @@ function shotChartParts(name,sel,opp,keep,given){
     <g stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 5" opacity=".8"><line x1="${xl}" x2="${xl}" y1="${arcY*S}" y2="${H*S}"/><line x1="${xr}" x2="${xr}" y1="${arcY*S}" y2="${H*S}"/>
       <line x1="0" x2="${cx*S}" y1="${9.81*S}" y2="${9.81*S}"/><line x1="${(W-cx)*S}" x2="${W*S}" y1="${9.81*S}" y2="${9.81*S}"/></g>
     <g>${dots}</g>
-    ${lab(bx,by+2.4,0,"middle","",by+5.75)}${lab(bx,14.6,1,"middle","",18.5)}${lab(bx,22.6,2,"middle","",26.9)}
-    ${lab(bx,30.4,6,"middle","Top",34.4)}
-    ${lab(0.6,30.4,5,"start","L wing",34.4)}${lab(W-0.6,30.4,7,"end","R wing",34.4)}
-    ${lab(0.6,3.2,3,"start","L corner",9.3)}${lab(W-0.6,3.2,4,"end","R corner",9.3)}
+    ${lab(bx,at[0],0,"middle","",by+5.75)}${lab(bx,at[1],1,"middle","",18.5)}${lab(bx,at[2],2,"middle","",26.9)}
+    ${lab(bx,at[3],6,"middle","Top",34.4)}
+    ${lab(0.6,at[3],5,"start","L wing",34.4)}${lab(W-0.6,at[3],7,"end","R wing",34.4)}
+    ${lab(0.6,at[4],3,"start","L corner",9.3)}${lab(W-0.6,at[4],4,"end","R corner",9.3)}
   </svg>`;
   const row=(label,m,a,lm,la,isSub)=>{const f=a?m/a:null,l=la?lm/la:null,d=f!=null&&l!=null?f-l:null;
     return `<tr${isSub?' class="avg"':''}><td class="tm" style="font-family:var(--body)">${label}</td><td>${m}/${a}</td><td>${pct(f)}</td><td>${fga?pct(a/fga):"–"}</td><td>${pct(l)}</td><td>${lfga?pct(la/lfga):"–"}</td><td class="${d==null||a<5?'':gapc(opp?-d:d)}">${d==null?"–":ppt(d)}</td></tr>`};
@@ -2628,66 +2835,42 @@ const typedOk=T=>T.ok!==false&&Object.values(T.p||{}).every(p=>(p.s||[]).every(s
 // ---- team sheet cards ----
 // the colour of a gap to the league: none when it shows as 0.0 (unit = 100 for shares, 1 for points)
 const gapc=(d,unit=100)=>Math.abs(d*unit)<0.05?"":d>0?"up":"dn";
-function statTable(r,groups){
-  return `<div class="scroll"><table class="st"><thead><tr><th class="tm"></th><th>${TEAMS[r.name]?.c||""}</th><th>League Ave</th><th>Rank</th></tr></thead><tbody>${
-    groups.map(([g,rows])=>(g?`<tr class="sg"><td class="tm" colspan="4">${g}</td></tr>`:"")+rows.map(([k,l,fmt])=>`<tr><td class="tm">${l}</td><td><b>${fmt(r[k],r)}</b></td><td class="ma">${fmt(LG[k],LG)}</td><td>${rkBadge(k,r.name)}</td></tr>`).join("")).join("")}</tbody></table></div>`;
-}
-// shots by type ("type") or by when they were taken ("time") as one table: Z and L = the tallies (tallyT) of the team or
-// player and of the league. rank(i) = the rank badge beside each percentage; without it, the gap to the league. poss = [its
-// possessions, the league's, rank] puts the possessions by time above the shots. The league's own columns come last, so
-// a phone shows the rest without scrolling
-function shotTable(kind,Z,L,{rank,opp,poss}={}){
-  const ty=kind==="type",pc=ty?"FG%":"eFG%",val=x=>x&&x.a?(ty?x.m/x.a:x.p/2/x.a):null,cmp=rank?"Rank":"vs League Ave";
+// a player's shots by type ("type") or by when they were taken ("time") as one table: Z and L = the tallies (tallyT) of
+// the player and of the league. The league's own columns come last, so a phone shows the rest without scrolling
+function shotTable(kind,Z,L){
+  const ty=kind==="type",pc=ty?"FG%":"eFG%",val=x=>x&&x.a?(ty?x.m/x.a:x.p/2/x.a):null,cmp="vs League Ave";
   const names=ty?STYPE.concat("Other"):STIME.concat("Time not known"),cell=(T,i)=>!ty?T.t[i]:i===7?{m:T.y[7].m+T.y[8].m,a:T.y[7].a+T.y[8].a}:T.y[i];
   const head=h=>`<tr>${h.map((x,i)=>`<th${i?"":' class="tm"'}>${x}</th>`).join("")}</tr>`;
-  const rows=names.map((n,i)=>{const z=cell(Z,i),l=cell(L,i),end=i===names.length-1;if(end&&!z.a&&(rank||!l.a||!ty))return "";
+  const rows=names.map((n,i)=>{const z=cell(Z,i),l=cell(L,i),end=i===names.length-1;if(end&&!z.a&&(!l.a||!ty))return "";
     const v=val(z),lv=val(l),d=v!=null&&lv!=null?v-lv:null;
-    return `<tr${end?' class="avg"':""}><td class="tm">${n}</td><td class="ma">${z.m}/${z.a}</td><td>${end?pct(v):`<b>${pct(v)}</b>`}</td>${
-      rank?`<td>${end||!z.a?"":rank(i)}</td>`:`<td class="${d==null||z.a<5||end?"":gapc(opp?-d:d)}">${end?"":d==null?"–":ppt(d)}</td>`}<td>${pct(z.a/Z.a)}</td><td class="ma">${pct(lv)}</td><td class="ma">${pct(l.a/L.a)}</td></tr>`}).join("");
+    return `<tr${end?' class="avg"':""}><td class="tm">${n}</td><td class="ma">${z.m}/${z.a}</td><td>${end?pct(v):`<b>${pct(v)}</b>`}</td><td class="${d==null||z.a<5||end?"":gapc(d)}">${end?"":d==null?"–":ppt(d)}</td><td>${pct(z.a/Z.a)}</td><td class="ma">${pct(lv)}</td><td class="ma">${pct(l.a/L.a)}</td></tr>`}).join("");
   const all=`<tr class="avg"><td class="tm">All shots</td><td>${Z.m}/${Z.a}</td><td>${pct(ty?Z.m/Z.a:Z.p/2/Z.a)}</td><td></td><td>100.0</td><td>${pct(ty?L.m/L.a:L.p/2/L.a)}</td><td>100.0</td></tr>`;
-  let top="";
-  if(poss){const [B,LB,rk]=poss,n=B.n.reduce((t,x)=>t+x[0],0),ln=LB.n.reduce((t,x)=>t+x[0],0);
-    top=B.n.map((x,i)=>{const l=LB.n[i];return `<tr><td class="tm">${STIME[i]}</td><td class="ma">${x[0]}</td><td><b>${f2(dv(x[1],x[0]))}</b></td><td>${rk(i)}</td><td>${pct(x[0]/n)}</td><td class="ma">${f2(dv(l[1],l[0]))}</td><td class="ma">${pct(l[0]/ln)}</td></tr>`}).join("")}
   const h=head([ty?"Shot type":"Shots","FGM/FGA",pc,cmp,"% of FGA",`League Ave ${pc}`,"League Ave % FGA"]);
-  return `<div class="scroll"><table class="sct"><thead>${poss?head(["Possessions","Poss","Pts/poss",cmp,"% of poss","League Ave pts/poss","League Ave % poss"]):h}</thead><tbody>${poss?top+h:""}${rows}${all}</tbody></table></div>`;
+  return `<div class="scroll"><table class="sct"><thead>${h}</thead><tbody>${rows}${all}</tbody></table></div>`;
 }
 let tyMode="own",tmMode="own";
 function extrasCards(name){
-  const r=ROWS.find(x=>x.name===name);if(!r)return "";
-  const sqBad=extrasBad("sq"),evBad=extrasBad("sit");
+  const r=ROWS.find(x=>x.name===name);if(!r)return {};
+  const sqBad=extrasBad("sq"),evBad=extrasBad("sit"),tyBad=extrasBad("types"),tmBad=extrasBad("time");
   const badNote=(b,what)=>b.length?`<p class="note cap">Games left out (incomplete ${what}): ${b.join(", ")}</p>`:"";
-  const sq=r.xefg==null?`<p class="note">Shot locations are loading.</p>`:statTable(r,[
-    ["Offence",[["sefg","eFG%",pct],["xefg","xeFG% (shot quality)",pct],["smk","Shot-making",ppt],["rim","Rim share of FGA",pct],["pmid","Mid-range share",pct],["c3r","Corner 3 share",pct],["ab3r","Above-break 3 share",pct]]],
-    ["Defence",[["osefg","Opp eFG%",pct],["oxefg","Opp xeFG%",pct],["osmk","Opp shot-making",ppt],["orim","Opp rim share",pct],["opmid","Opp mid-range share",pct],["oc3r","Opp corner 3 share",pct],["oab3r","Opp above-break 3 share",pct]]]]);
-  // Team: their own scoring in each situation; Opposition: what opponents score against them, from the opponents'
-  // side of the same games
-  const so=sitMode==="opp";
-  const sit=r.trpg==null?`<p class="note">Play-by-play data is loading.</p>`:so?statTable(r,[
-    ["Transition",[["otrpg","Opp pts/g",f1],["otrfreq","% of opp possessions",pct],["otrppp","Opp pts per possession",f2]]],
-    ["Second chance",[["oscpg","Opp pts/g",f1],["oscppp","Opp pts per OREB possession",f2]]],
-    ["Points off turnovers",[["opotpg","Opp pts/g",f1]]]]):statTable(r,[
-    ["Transition",[["trpg","Pts/g",f1],["trfreq","% of possessions",pct],["trppp","Pts per possession",f2]]],
-    ["Second chance",[["scpg","Pts/g",f1],["scppp","Pts per OREB possession",f2]]],
-    ["Points off turnovers",[["potpg","Pts/g",f1]]]]);
-  const ct=(k,l,fmt)=>kpi(k,l,fmt(r[k],r),r.name,LG[k]!=null?fmt(LG[k],LG):null);
-  const clutch=!r.cg?`<p class="note">${r.trpg==null?"Play-by-play data is loading.":"No clutch minutes yet."}</p>`:
-    `<div class="kpis">${ct("cwp","Clutch record",(v,x)=>x&&x.cg?`${x.cw}–${x.cl}`:"–")}${ct("cnet","Clutch net rtg",sgn)}${ct("cpm","Clutch +/-",sgn0)}${ct("cmin","Clutch minutes",f1)}</div>
-    ${statTable(r,[["",[["cortg","ORtg",f1],["cdrtg","DRtg",f1],["cefg","eFG%",pct],["ctov","TOV%",pct],["cftr","FT rate",pct]]]])}`;
-  const seg=(at,on,lab)=>`<div class="seg" role="group" aria-label="${lab}"><button class="chip" data-${at}="own" aria-pressed="${on!=="opp"}">Team</button><button class="chip" data-${at}="opp" aria-pressed="${on==="opp"}">Opposition</button></div>`;
-  const yo=tyMode==="opp"?"o":"",mo=tmMode==="opp"?"o":"",tyBad=extrasBad("types"),tmBad=extrasBad("time");
-  const p1=v=>pct(v)+"%",types=!r[yo+"ty"]?`<p class="note">Shot types are loading.</p>`:`<div class="kpis two">${kpi(yo+"yod","Share of threes off the dribble",p1(r[yo+"yod"]),r.name,p1(LG[yo+"yod"]))}${kpi(yo+"yrim","Drives, layups & dunks, % of shots",p1(r[yo+"yrim"]),r.name,p1(LG[yo+"yrim"]))}</div>
-    `+shotTable("type",r[yo+"ty"],LG[yo+"ty"],{rank:i=>rkBadge(`${yo}y${i}f`,r.name)});
-  const time=!r[mo+"tb"]?`<p class="note">Play-by-play data is loading.</p>`:`<div class="kpis two">${kpi("bsec","Seconds to first shot or turnover",f1(r.bsec),r.name,f1(LG.bsec))}${kpi("obsec","Opponents' seconds",f1(r.obsec),r.name,f1(LG.obsec))}</div>
-    ${shotTable("time",r[mo+"ty"],LG[mo+"ty"],{rank:i=>rkBadge(`${mo}t${i}e`,r.name),poss:[r[mo+"tb"],LG[mo+"tb"],i=>rkBadge(`${mo}b${i}p`,r.name)]})}`;
-  return `<div class="grid2">
-    <div class="panel card"><div class="card-head"><h3>Shot types</h3>${seg("ty",tyMode,"Whose shots")}</div>${types}${badNote(tyBad,"shot labels")}</div>
-    <div class="panel card"><div class="card-head"><h3>Possession timing</h3>${seg("tm",tmMode,"Whose possessions")}</div>${time}${badNote(tmBad,"play-by-play")}</div>
-  </div>
-  <div class="grid2">
-    <div class="panel card"><div class="card-head bare"><h3>Shot quality</h3></div>${sq}${badNote(sqBad,"shot log")}</div>
-    <div class="panel card sitcard"><div class="card-head"><h3>Situational scoring</h3><div class="seg" role="group" aria-label="Whose scoring"><button class="chip" data-sit="own" aria-pressed="${!so}">Team</button><button class="chip" data-sit="opp" aria-pressed="${so}">Opposition</button></div></div>${sit}${badNote(evBad,"play-by-play")}</div>
-  </div>
-  <div class="panel card"><h3>Clutch</h3><p class="note cap" style="margin-top:-6px">Last 5:00 of the 4th quarter or OT, margin 5 or fewer</p>${clutch}</div>`;
+  const wait=t=>`<p class="note">${t} loading.</p>`,col=(t,keys)=>tsRows(r,keys,`<h5>${t}</h5>`);
+  const sq=r.xefg==null?wait("Shot locations are"):`<div class="tsc2">${col("Offence",["sefg","xefg","smk","rim","pmid","c3r","ab3r"])}${col("Defence",["osefg","oxefg","osmk","orim","opmid","oc3r","oab3r"])}</div>`;
+  const yo=tyMode==="opp"?"o":"",mo=tmMode==="opp"?"o":"",so=sitMode==="opp";
+  const types=!r[yo+"ty"]?wait("Shot types are"):`<div class="tscs">${tsTiles(r,[yo+"yod",yo+"yrim"],"n2")}${tsMix(r,"Shot type",["Share of shots","Share"],["FG%","FG%"],tsPc,tsShots("type",r[yo+"ty"],LG[yo+"ty"],yo))}</div>`;
+  // possessions by how long they took to their first shot, free throw or turnover, then the shots by when they came
+  const B=r[mo+"tb"],LB=LG[mo+"tb"];let time=wait("Play-by-play data is");
+  if(B){const n=B.n.reduce((t,x)=>t+x[0],0),ln=LB.n.reduce((t,x)=>t+x[0],0);
+    time=`<div class="tscs">${tsTiles(r,["bsec","obsec"],"n2")}<div class="tscv">${tsMix(r,"Possessions",["Share of possessions","Share"],["Points per possession","Pts/poss"],f2,B.n.map((x,i)=>{const l=LB.n[i];return {n:STIME[i],sub:`${x[0]}<span class="ww"> possessions</span>`,s:x[0]/n,ls:l[0]/ln,v:dv(x[1],x[0]),lv:dv(l[1],l[0]),k:`${mo}b${i}p`}}))}${
+      tsMix(r,"Shots",["Share of shots","Share"],["eFG%","eFG%"],tsPc,tsShots("time",r[mo+"ty"],LG[mo+"ty"],mo))}</div></div>`}
+  const sit=r.trpg==null?wait("Play-by-play data is"):`<div class="tsc3">${so?col("Transition",["otrpg","otrfreq","otrppp"])+col("Second chance",["oscpg","oscppp"])+col("Points off turnovers",["opotpg"])
+    :col("Transition",["trpg","trfreq","trppp"])+col("Second chance",["scpg","scppp"])+col("Points off turnovers",["potpg"])}</div>`;
+  const clutch=!r.cg?`<p class="note">${r.trpg==null?"Play-by-play data is loading.":"No clutch minutes yet."}</p>`:`<div class="tsc2">${tsTiles(r,["cwp","cnet","cpm","cmin"],"n22")}${tsRows(r,["cortg","cdrtg","cefg","ctov","cftr"])}</div>`;
+  return {
+    sq:`<div class="panel card">${tsHead("Shot quality","How good their looks are, whether they go in, and where they come from")}${sq}${badNote(sqBad,"shot log")}</div>`,
+    types:`<div class="panel card">${tsHead("Shot types",tyMode==="opp"?"What opponents take against them, and how well they make it":"What they take, and how well they make it",tsSeg("ty",tyMode,"Whose shots"))}${types}${badNote(tyBad,"shot labels")}</div>`,
+    time:`<div class="panel card">${tsHead("Possession timing",tmMode==="opp"?"How quickly opponents shoot against them, and what it's worth":"How quickly they shoot, and what it's worth",tsSeg("tm",tmMode,"Whose possessions"))}${time}${badNote(tmBad,"play-by-play")}</div>`,
+    sit:`<div class="panel card">${tsHead("Situational scoring",so?"What they give up on the break, off second chances and off turnovers":"What they score on the break, off second chances and off turnovers",tsSeg("sit",sitMode,"Whose scoring"))}${sit}${badNote(evBad,"play-by-play")}</div>`,
+    clutch:`<div class="panel card">${tsHead("Clutch","Last 5:00 of the 4th quarter or overtime, margin 5 or fewer")}${clutch}</div>`};
 }
 
 // ---- players: on/off ----
